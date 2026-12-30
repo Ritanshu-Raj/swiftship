@@ -7,7 +7,7 @@ const esc = (x) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
-const key = "swiftship-nov-v3";
+const key = "swiftship-nov-v4";
 let view = "Overview",
   filters = { carrier: "", tier: "", kind: "" },
   cases = [],
@@ -84,6 +84,7 @@ function simulate() {
   save();
 }
 function auditDetail(a) {
+  if (a.action === "Imported") return esc(importSummary(JSON.parse(a.detail)));
   if (!["Simulated", "Replayed", "Feed restored"].includes(a.action))
     return esc(a.detail);
   try {
@@ -144,7 +145,7 @@ function show(name) {
       (held
         .map(
           (q, i) =>
-            `<article><div class="row"><h2>${esc(JSON.parse(q.raw).id)} · ${esc(q.reason)}</h2><button onclick="edit(${i})">Edit & replay</button></div><details><summary>Original ${q.source} record</summary><pre>${esc(JSON.stringify(JSON.parse(q.raw), null, 2))}</pre></details></article>`,
+            `<article><div class="row"><h2>${esc(JSON.parse(q.raw).id || "Missing ID")} · ${esc(q.reason)}</h2><button onclick="edit(${i})">Edit & replay</button></div><details><summary>Original ${q.source} record</summary><pre>${esc(JSON.stringify(JSON.parse(q.raw), null, 2))}</pre></details></article>`,
         )
         .join("") || "All caught up. No records need correction.");
   if (name === "Audit")
@@ -189,13 +190,19 @@ function edit(i) {
   };
   $("#detail").innerHTML =
     "<h2>Correct " +
-    esc(record.id) +
+    esc(record.id || "missing ID") +
     "</h2><p>" +
     esc(q.reason) +
     '</p><form id="repair"><div class="fields"></div><details><summary>Original JSON</summary><pre>' +
     esc(JSON.stringify(record, null, 2)) +
     '</pre></details><div role="alert" class="error"></div><button class="primary">Replay record</button></form>';
-  for (const [k, v] of Object.entries(record)) {
+  const required = columns[q.source].filter(
+    (k) => k !== "carrier" || !("carrier_name" in record),
+  );
+  for (const [k, v] of Object.entries({
+    ...Object.fromEntries(required.map((k) => [k, ""])),
+    ...record,
+  })) {
     const label = document.createElement("label");
     label.textContent = names[k] || k;
     const options = {
@@ -215,9 +222,12 @@ function edit(i) {
       for (const item of ["", ...options])
         el.add(new Option(item || "Choose a value", item));
     el.name = k;
-    el.value = v;
-    el.required = true;
-    el.readOnly = k === "id";
+    el.value = v ?? "";
+    el.required = required.includes(k) || k === "carrier_name";
+    el.readOnly =
+      k === "id" &&
+      /^[A-Za-z0-9-]{1,48}$/.test(v || "") &&
+      !q.reason.startsWith("ID already");
     if (k === "time") el.placeholder = "2026-11-21T11:00:00Z";
     label.append(el);
     $(".fields").append(label);
@@ -230,13 +240,20 @@ function edit(i) {
 }
 function correct(i) {
   try {
-    const r = Object.fromEntries(new FormData($("#repair")));
+    const r = Object.fromEntries(
+      [...new FormData($("#repair"))].filter(
+        ([k, v]) => v !== "" || Object.hasOwn(JSON.parse(held[i].raw), k),
+      ),
+    );
+    const original = JSON.parse(held[i].raw);
+    for (const k in r)
+      if (typeof original[k] === "number" && String(original[k]) === r[k])
+        r[k] = original[k];
     transaction(() => replay(held[i], r));
     modal.close();
     show(view);
     notice.textContent =
-      r.id +
-      " loaded. Reconciliation updated. Open Audit log to verify the replay.";
+      r.id + " reconciled. Open Audit log to verify the replay.";
     save();
   } catch (e) {
     $(".error").textContent = e.message;
@@ -348,7 +365,7 @@ function snapshot(types, carriers) {
   const first = types[0],
     lead = carriers[0];
   return `<section class="insight"><div>${first ? "<strong>" + first.label + " · " + usd(first.amount) + "</strong> &nbsp; " + fixes[first.label] + ". " + (lead.label === "Unknown" ? "Unmatched records" : lead.label) + " has the highest exposure in this view (" + usd(lead.amount) + ")." : "No cases match this selection."}</div>
- <details><summary>How risk is calculated</summary><p>November demo assumptions · USD at 1 Dec 2026, 00:00 UTC</p><ul><li>Late or overdue orders cost 10% of order value for Enterprise and 5% for Standard. Cancelled orders are excluded.</li><li>Above $1 in excess charges, count the full difference. Count a second bill, cancelled shipment charge or unmatched invoice at face value.</li><li>After 48 hours of tracking silence, allow $25 for tracing. This can apply alongside a service credit. Conflicting scans alone add $0.</li><li>€1 = $1.10. Gross exposure stays fixed when credits are posted. See Recovery for confirmed credits.</li></ul></details></section>`;
+ <details><summary>How risk is calculated</summary><p>The brief estimates $18,000 per month, including spreadsheet work. This sample measures shipment exposure only. No labour hours or rates were provided. The difference is not a measure of labour costs.</p><p>November demo assumptions · USD at 1 Dec 2026, 00:00 UTC</p><ul><li>Late or overdue orders cost 10% of order value for Enterprise and 5% for Standard. Cancelled orders are excluded.</li><li>Above $1 in excess charges, count the full difference. Count a second bill, cancelled shipment charge or unmatched invoice at face value.</li><li>After 48 hours of tracking silence, allow $25 for tracing. This can apply alongside a service credit. Conflicting scans alone add $0.</li><li>€1 = $1.10. Gross exposure stays fixed when credits are posted. See Recovery for confirmed credits.</li></ul></details></section>`;
 }
 function overview() {
   const { carrier, tier, kind } = filters,
@@ -630,7 +647,7 @@ function extras(name) {
       );
     $("h1").insertAdjacentHTML(
       "afterend",
-      '<p>Original batch / current database</p><div class="row">' +
+      '<p>Sample inputs / current database including imports</p><div class="row">' +
         summary.map((s) => "<strong>" + s + "</strong>").join("") +
         "</div><p>Original batch had three repeated IDs. Simulation and replay history is in the audit log.</p>",
     );

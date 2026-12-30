@@ -40,6 +40,7 @@ function money(v) {
   ]).n;
 }
 function normalize(source, r) {
+  check(r && typeof r === "object" && !Array.isArray(r), "Expected a record");
   const key = (v) =>
     check(
       typeof v === "string" && /^[A-Za-z0-9-]{1,48}$/.test(v),
@@ -47,7 +48,11 @@ function normalize(source, r) {
     );
   key(r?.id);
   if (source === "orders") {
-    const carrier = r.carrier ?? r.carrier_name;
+    check(
+      !r.carrier || !r.carrier_name || r.carrier === r.carrier_name,
+      "Carrier fields disagree",
+    );
+    const carrier = r.carrier || r.carrier_name;
     check(
       ["Atlas", "Beacon", "Cobalt"].includes(carrier),
       "Missing or unsupported carrier",
@@ -151,7 +156,7 @@ function audit(ref, action, detail = "") {
   ]);
 }
 function replay(q, r) {
-  check(insert(q.source, r), "Identical record already loaded");
+  insert(q.source, r);
   db.run("insert or ignore into repaired values(?,?)", [
     q.source,
     canonical(JSON.parse(q.raw)),

@@ -4,6 +4,16 @@
 
 **[Watch the 2:14 captioned walkthrough](walkthrough.webm)**. Recorded on the previous layout. Action desk now separates recurring savings and one-time collections. Download the WebM if the preview is unavailable.
 
+## Import a sample batch
+
+Use **Import data** in the header. Select a source, download its example and run Preview import. Confirm only after checking the row counts and projected exposure. Each file appends to this browser's synthetic November snapshot. Import history shows elapsed validation time and the number of rows that needed correction. Preview runs inside a rolled-back transaction.
+
+Try [orders](example-orders.csv), then [scans](example-events.csv), then [bills](example-bills.csv). The order initially appears overdue until delivery evidence arrives. The scan file contains a duplicate and a contradictory scan. The invoices add $50 in excess charges and one unreadable amount. Reset demo restores the baseline. Existing demo history from the previous schema stays separate.
+
+Files must be UTF-8 CSV with a header or a JSON array of flat records. Use the sample headers. The importer supports November 2026 UTC timestamps, ISO or DD/MM/YYYY promise dates, Atlas, Beacon and Cobalt, and USD or EUR. Orders also accept carrier_name instead of carrier. Limit each file to 1,000 rows and 512 KiB. File structure errors block the batch. Invalid records go to Quarantine. Unique IDs identify new records. Use synthetic data only.
+
+The $18,000 figure in the scenario is an estimate that includes spreadsheet work. The dashboard shows exposure under the sample rules. No time study or actual labour rate was supplied. On Action desk, enter comparable staff minutes for one batch and an optional hourly rate. The estimate is temporary and never changes the ledger.
+
 ## Try these cases
 
 1. Open Quick tour and select SS-1070. The $507 bill matches the contract. The $900 exposure comes from late delivery on a $9,000 Enterprise order.
@@ -45,7 +55,7 @@ Open index.html directly for a quick demo. For consistent browser storage, serve
 
 ## Tests
 
-With Node 24 run `node verify.cjs` and `node diagnosis-test.cjs`. The first regenerates the synthetic exports and report. For browser tests install Chrome and run `npm install --no-save playwright@1.66.1` then `node browser-test.cjs`. Set CHANNEL to msedge or firefox for other browsers. Install Playwright Firefox first with `npx playwright install firefox`.
+With Node 24 run `node import-test.cjs`, `node verify.cjs` and `node diagnosis-test.cjs`. The first regenerates the synthetic exports and report. For browser tests install Chrome and run `npm install --no-save playwright@1.66.1` then `node browser-test.cjs`. Set CHANNEL to msedge or firefox for other browsers. Install Playwright Firefox first with `npx playwright install firefox`.
 
 ## Limits
 

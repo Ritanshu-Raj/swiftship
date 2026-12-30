@@ -20,6 +20,49 @@ async function run() {
     assert.equal(await p.locator("tbody tr").count(), 48);
     assert.equal(await p.locator(".hero b").innerText(), "$13,058.30");
     await p.screenshot({ path: process.env.PREVIEW || "preview.png" });
+    for (const source of ["orders", "events", "bills"]) {
+      await click("Import data");
+      await p.locator("#feed").selectOption(source);
+      await p
+        .locator("#upload")
+        .setInputFiles(
+          require("path").join(__dirname, "example-" + source + ".csv"),
+        );
+      const previous = await p.locator(".hero b").innerText();
+      await click("Preview import");
+      await p.locator("#apply").waitFor();
+      assert.equal(await p.locator(".hero b").innerText(), previous);
+      await click("Confirm import");
+    }
+    await p.reload();
+    await p.waitForSelector("tbody tr");
+    assert.equal(await p.locator(".hero b").innerText(), "$13,108.30");
+    await click("Import data");
+    await p.locator("#upload").setInputFiles({
+      name: "bad.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("["),
+    });
+    await click("Preview import");
+    await p.waitForFunction(
+      () => document.querySelector("#result").textContent.length > 0,
+    );
+    assert.ok(await p.locator("#apply").isHidden());
+    await p.keyboard.press("Escape");
+    await click("Action desk");
+    for (const [k, v] of Object.entries({
+      before: "60",
+      after: "30",
+      rate: "20",
+    }))
+      await p.locator("#effort [name=" + k + "]").fill(v);
+    await click("Compare time");
+    assert.match(
+      await p.locator("#comparison").innerText(),
+      /30 minutes saved.*\$10.00/,
+    );
+    p.once("dialog", (d) => d.accept());
+    await click("Reset demo");
     for (const [i, v] of [
       "Cobalt",
       "Enterprise",
@@ -110,7 +153,8 @@ async function run() {
     if (process.env.DESK)
       await p.screenshot({ path: process.env.DESK, fullPage: false });
     await p.locator("#prevent").press("Home");
-    assert.equal(await p.locator("#forecast").innerText(),"$0.00");assert.equal(await p.locator("#collectable").innerText(), "$3,188.25");
+    assert.equal(await p.locator("#forecast").innerText(), "$0.00");
+    assert.equal(await p.locator("#collectable").innerText(), "$3,188.25");
     await click("Simulate interruption");
     await click("Restore and replay");
     await p.getByText(/Replay complete/).waitFor();
@@ -142,7 +186,7 @@ async function run() {
     await p.locator(".bar").first().click();
     assert.equal(await p.locator("tbody tr").count(), 21);
     await p.evaluate(() =>
-      localStorage.setItem("swiftship-nov-v3", "invalid!"),
+      localStorage.setItem("swiftship-nov-v4", "invalid!"),
     );
     await p.reload();
     await p.getByText(/Saved data could not/).waitFor();
@@ -191,17 +235,27 @@ async function run() {
       0,
     );
     console.log({ before, after });
-    await p.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error("quota")}})
- await click("Simulate dirty feed")
- assert.match(await p.locator('#notice').innerText(),/rolled back/)
- assert.deepEqual(await figures(),after)
- await p.reload();await p.waitForSelector("tbody tr")
- assert.deepEqual(await figures(),after)
- await p.evaluate(()=>localStorage.setItem('swiftship-nov-v3','another-tab'))
- await click("Simulate dirty feed")
- assert.match(await p.locator('#notice').innerText(),/rolled back/)
- assert.equal(await p.evaluate(()=>localStorage.getItem('swiftship-nov-v3')),'another-tab')
- assert.deepEqual(errors, []);
+    await p.evaluate(() => {
+      Storage.prototype.setItem = () => {
+        throw Error("quota");
+      };
+    });
+    await click("Simulate dirty feed");
+    assert.match(await p.locator("#notice").innerText(), /rolled back/);
+    assert.deepEqual(await figures(), after);
+    await p.reload();
+    await p.waitForSelector("tbody tr");
+    assert.deepEqual(await figures(), after);
+    await p.evaluate(() =>
+      localStorage.setItem("swiftship-nov-v4", "another-tab"),
+    );
+    await click("Simulate dirty feed");
+    assert.match(await p.locator("#notice").innerText(), /rolled back/);
+    assert.equal(
+      await p.evaluate(() => localStorage.getItem("swiftship-nov-v4")),
+      "another-tab",
+    );
+    assert.deepEqual(errors, []);
     console.log(
       "PASS: dashboard, filters, evidence, workflow, simulation, replay, reload, briefing, reset, mobile",
     );

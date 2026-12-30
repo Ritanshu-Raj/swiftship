@@ -116,6 +116,38 @@ function desk() {
        `<article><small>${r.id} · ${r.oid}</small><h2>${r.decision}</h2>Requested ${usd(r.requested)}<p>Allowance: ${r.allowance == null ? "Unverified" : usd(r.allowance)}</p><button onclick="clearFilters();$('.queue input').value='${r.oid}';searchQueue('${r.oid}');$('#queue').scrollIntoView()">Review ${r.oid}</button></article>`,
    )
    .join("")}</div>`;
+  page.insertAdjacentHTML(
+    "beforeend",
+    `<article><h2>Spreadsheet workload</h2>
+ <p>The $18,000 monthly estimate in the brief includes manual work. Our exposure calculation excludes it. Compare staff time for the same batch before and after reconciliation. Exclude tracing work already counted elsewhere.</p>
+ <form id="effort"><div class="fields"><label>Manual minutes<input name="before" required type="number" min="0" max="100000" step="1"></label><label>Minutes using SwiftShip<input name="after" required type="number" min="0" max="100000" step="1"></label><label>Hourly cost (USD, optional)<input name="rate" type="number" min="0" max="100000" step=".01"></label></div>
+ <button>Compare time</button><p id="comparison" role="status">No time study supplied. Labour savings are unknown.</p></form></article>`,
+  );
+  $("#effort").oninput = () =>
+    ($("#comparison").textContent =
+      "Recalculate after entering comparable times.");
+  $("#effort").onsubmit = (e) => {
+    e.preventDefault();
+    const { before, after, rate } = Object.fromEntries(new FormData(e.target));
+    const diff = Number(before) - Number(after);
+    const cost = rate
+      ? usd(
+          single("select round(? * ? / 60.0) cents", [
+            Math.abs(diff),
+            Math.round(Number(rate) * 100),
+          ]).cents,
+        )
+      : null;
+    $("#comparison").textContent =
+      Math.abs(diff) +
+      " minutes " +
+      (diff < 0 ? "more" : "saved") +
+      " per batch." +
+      (cost
+        ? " Estimated time value: " + cost + "."
+        : " Hourly cost unknown.") +
+      " Based on your entries only. Excluded from exposure and recovered credits.";
+  };
   estimate();
   drill("Beacon");
 }

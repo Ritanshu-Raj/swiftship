@@ -52,7 +52,8 @@
           <strong id="crumb">Overview</strong></span
         >
         <div class="row">
-          <button onclick="guide()">Quick tour</button
+          <button onclick="openImport()">Import data</button
+          ><button onclick="guide()">Quick tour</button
           ><span class="period"><i data-icon="date"></i> Nov 2026</span
           ><button class="primary" onclick="simulate()">
             <i data-icon="pulse"></i>Simulate dirty feed
@@ -61,7 +62,8 @@
       </header>
       <div class="wrap">
         <p class="localnote">
-          Synthetic November data · Saved in this browser only. Use one tab at a time.
+          Synthetic November data · Saved in this browser only. Use one tab at a
+          time.
         </p>
         <div id="notice" role="status"></div>
         <div id="page">Opening SQLite…</div>
@@ -83,6 +85,7 @@
     <script src="desk.js"></script>
     <script src="baseline.js"></script>
     <script src="diagnosis.js"></script>
+    <script src="imports.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
