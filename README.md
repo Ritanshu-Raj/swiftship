@@ -1,5 +1,13 @@
 ﻿# SwiftShip | Shipment risk
 
+[Public repository](https://github.com/Ritanshu-Raj/swiftship) · [Public dashboard](https://swiftship-lac.vercel.app/)
+
+**[Watch the captioned customer walkthrough](walkthrough.webm)** · [Open the handover draft](CUSTOMER_HANDOVER.md)
+
+The video follows one late delivery, a duplicate bill and a damaged invoice through correction and review. Download the WebM if GitHub shows a file preview instead of a player. Use Quick tour to try the same cases.
+
+Each visitor works with a separate local database. Refresh keeps changes in the same browser profile. Reset demo asks for confirmation before it clears the local history.
+
 [Open the demo](https://swiftship-lac.vercel.app/) · [Review the evidence](RECONCILIATION.md)
 
 A carrier can bill exactly the agreed rate and still leave a shipment at risk. Open **SS-1070** in Quick tour. The invoice matches the $507 contract. The shipment missed its departure, and delivery came a day late. The $900 exposure comes from the service agreement.
@@ -92,7 +100,7 @@ Open Quick tour to jump straight to a late delivery, duplicate bill or stalled s
 
 For a billing example, search COPY-68. Compare both invoices, approve the dispute and open Recovery. Approval alone leaves outstanding exposure unchanged. Reopen the case, enter a sample credit reference and record $100 of the $540 charge. The remaining balance should be $440. Try the same reference again to verify duplicate protection. Notes and team assignments appear in case history. Reset before a fresh presentation.
 
-Recovery also compares carrier performance. Briefing supports printing and email downloads. Use CSV exports from Overview, Recovery, Audit log or Quarantine. All exports reflect local demo data. No automated messages, external tracking requests or AI services run.
+Recovery also compares carrier performance. Briefing supports printing and email downloads. Use CSV exports from Overview, Recovery, Audit log or Quarantine. All exports reflect local demo data. No automated messages or remote model calls run.
 
 The browser test covers search, CSV download, the three tour shortcuts, credit validation, persisted activity and all six views at widths from 360 to 1440 pixels.
 
@@ -102,3 +110,9 @@ The browser test covers search, CSV download, the three tour shortcuts, credit v
 Use Node 24 and Chrome for the default browser test. Set CHANNEL to msedge for Edge or firefox for Playwright Firefox. Install the latter with npx playwright install firefox. Tests use a temporary browser profile. The local storage version changed with the credit ledger. Previous local demo history stays separate.
 
 Key regression: a $245 confirmed credit must remain $245 if replaying an earlier bill changes the flagged amount to $450. The $205 difference remains outstanding. The SQL suite also checks reordered JSON keys, replayed corrections, partial receipts, repeated references and contradictory delivery scans.
+
+## Evidence checks
+
+Briefing uses three AI-written summaries bundled with the November demo. Each is shown only if the current SQL evidence matches the reviewed snapshot in baseline.js and the carrier incident matches exactly. Amounts and IDs come from the evidence panel. Any change falls back to the database explanation.
+
+The optional on-device button uses an already available browser language model. It accepts only approved incident text and a checked explanation. No key, model download or remote call is needed. Unsupported browsers, timeouts and rejected responses keep the evidence visible. Run node diagnosis-test.cjs to test matching, changed evidence and model failure paths.

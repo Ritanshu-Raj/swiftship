@@ -108,7 +108,7 @@ function show(name) {
           (q, i) =>
             `<article><div class="row"><h2>${q.source} · ${esc(q.reason)}</h2><button onclick="edit(${i})">Edit & replay</button></div><pre>${esc(q.raw)}</pre></article>`,
         )
-        .join("") || "No records held.");
+        .join("") || "All caught up. No records need correction.");
   if (name === "Audit")
     page.innerHTML =
       "<h1>Audit log</h1>" +
@@ -117,7 +117,8 @@ function show(name) {
           (a) =>
             `<article><b>${esc(a.ref)} · ${esc(a.action)}</b> &nbsp; ${a.at}<pre>${esc(a.detail)}</pre></article>`,
         )
-        .join("") || "No actions recorded in this browser.");
+        .join("") ||
+        "No actions yet. Replay a record or review a dispute to start the history.");
   if (name === "Briefing") briefing();
   if (name === "Operations") desk();
   extras(name);
@@ -132,18 +133,72 @@ function show(name) {
     );
 }
 function edit(i) {
+  const q = held[i],
+    record = JSON.parse(q.raw);
+  const names = {
+    id: "Record ID",
+    order: "Order ID",
+    amount: "Invoice amount (USD or EUR)",
+    time: "Scan or invoice time (UTC)",
+    due: "Promised date",
+    status: "Shipment status",
+    carrier: "Carrier",
+    rate: "Contract rate",
+    tier: "Service tier",
+    state: "Order status",
+    value: "Order value",
+    customer: "Customer",
+  };
   $("#detail").innerHTML =
-    `<h2>${held[i].reason}</h2><textarea aria-label="Record JSON"></textarea><div class="error" role="alert"></div><button onclick="correct(${i})">Replay record</button>`;
-  $("textarea").value = JSON.stringify(JSON.parse(held[i].raw), null, 2);
+    "<h2>Correct " +
+    esc(record.id) +
+    "</h2><p>" +
+    esc(q.reason) +
+    '</p><form id="repair"><div class="fields"></div><details><summary>Original JSON</summary><pre>' +
+    esc(JSON.stringify(record, null, 2)) +
+    '</pre></details><div role="alert" class="error"></div><button class="primary">Replay record</button></form>';
+  for (const [k, v] of Object.entries(record)) {
+    const label = document.createElement("label");
+    label.textContent = names[k] || k;
+    const options = {
+      carrier: ["Atlas", "Beacon", "Cobalt"],
+      tier: ["Standard", "Enterprise"],
+      state: ["Open", "Cancelled"],
+      status: [
+        "PickedUp",
+        "InTransit",
+        "Delayed",
+        "OutForDelivery",
+        "Delivered",
+      ],
+    }[k];
+    const el = document.createElement(options ? "select" : "input");
+    if (options)
+      for (const item of ["", ...options])
+        el.add(new Option(item || "Choose a value", item));
+    el.name = k;
+    el.value = v;
+    el.required = true;
+    el.readOnly = k === "id";
+    if (k === "time") el.placeholder = "2026-11-21T11:00:00Z";
+    label.append(el);
+    $(".fields").append(label);
+  }
+  $("#repair").onsubmit = (e) => {
+    e.preventDefault();
+    correct(i);
+  };
   modal.showModal();
 }
 function correct(i) {
   try {
-    const r = JSON.parse($("textarea").value);
+    const r = Object.fromEntries(new FormData($("#repair")));
     transaction(() => replay(held[i], r));
     modal.close();
     show(view);
-    notice.textContent = r.id + " loaded. Reconciliation updated.";
+    notice.textContent =
+      r.id +
+      " loaded. Reconciliation updated. Open Audit log to verify the replay.";
     save();
   } catch (e) {
     $(".error").textContent = e.message;
@@ -602,7 +657,11 @@ function briefing() {
     top
       .map(
         (c) =>
-          "<article><pre>" +
+          "<article>" +
+          (diagnosis(c).valid
+            ? `<small>AI draft · checked against records</small><p class="analysis">${esc(diagnosis(c).summary)}</p><button onclick="tryLocal(this,'${c.ref}')">Try on-device summary</button>`
+            : "<small>Database summary</small>") +
+          "<pre>" +
           esc(humanText(evidence(c).note)) +
           "</pre></article>",
       )

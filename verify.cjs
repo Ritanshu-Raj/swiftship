@@ -75,6 +75,36 @@ function verify() {
   );
   assert.equal(total, 1305830);
   for (const c of top) assert.match(evidence(c).note, /Carrier report/);
+  const expected = [
+    ["SS-1070", 50700, 50700, 90000],
+    ["SS-1066", 27000, 47300, 86000],
+    ["SS-1060", 23100, 32200, 80000],
+  ];
+  top.forEach((c, i) => {
+    const { order, bill, note, scans } = evidence(c);
+    assert.deepEqual([c.oid, order.rate, bill.amount, c.risk], expected[i]);
+    for (const token of [
+      c.oid,
+      bill.id,
+      bill.time,
+      order.due,
+      usd(order.rate),
+      usd(bill.amount),
+      usd(c.risk),
+      scans.at(-1).time,
+      scans.find((s) => JSON.parse(s.raw).incident).time,
+    ])
+      assert.ok(note.includes(token), token);
+  });
+  const dispute = email(single("select * from cases where item='COPY-68'"));
+  for (const t of ["INV-68", "COPY-68", "SS-1068", "$540.00"])
+    assert.ok(dispute.includes(t));
+  assert.ok(email(top[0]).includes(readable(evidence(top[0]).delivered.time)));
+  console.log(
+    "Diagnosis and message checks passed",
+    scenario(20, 0),
+    scenario(0, 75),
+  );
   const report = [
     "# November 2026 reconciliation",
     "Snapshot at 00:00 UTC on 1 December. Gross exposure " + usd(total) + ".",

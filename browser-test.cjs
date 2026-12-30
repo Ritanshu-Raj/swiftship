@@ -81,14 +81,26 @@ async function run() {
     await click("Edit & replay");
     await click("Replay record");
     assert.match(await p.locator(".error").innerText(), /USD/);
-    const box = p.locator("textarea");
-    await box.fill((await box.inputValue()).replace("$?", "220 USD"));
+    await p.locator("[name=amount]").fill("220 USD");
     await click("Replay record");
     await p.reload();
     await click("Audit log");
     assert.equal(await p.locator("article").count(), 6);
+    for (const action of ["Approve Dispute", "Mark Resolved", "Escalate"])
+      assert.ok((await p.locator("#page").innerText()).includes(action));
     await click("Briefing & emails");
+    assert.equal(await p.locator(".analysis").count(), 3);
+    await p.locator(".analysis + button").first().click();
+    await p.waitForFunction(
+      () => !document.querySelector(".analysis + button").disabled,
+    );
     assert.equal(await p.locator("article").count(), 6);
+    p.once("dialog", (d) => d.dismiss());
+    await click("Reset demo");
+    assert.equal(
+      await p.evaluate(() => single("select count(*) n from audit").n),
+      6,
+    );
     p.on("dialog", (d) => d.accept());
     await click("Reset demo");
     assert.equal(await p.locator("tbody tr").count(), 48);
@@ -135,6 +147,50 @@ async function run() {
     await p.reload();
     await p.getByText(/Saved data could not/).waitFor();
     assert.equal(await p.locator("tbody tr").count(), 48);
+    await p.evaluate(() => localStorage.clear());
+    await p.reload();
+    await p.waitForSelector("tbody tr");
+    for (let i = 1; i <= 7; i++) await click("Simulate dirty feed");
+    const figures = () =>
+      p.evaluate(() => ({
+        totalExposure: single("select sum(risk) n from cases").n,
+        ...single("select * from recovery"),
+        loaded: single("select count(*) n from bills where id='BAD-7'").n,
+        held: single(
+          "select count(*) n from quarantine where raw like '%BAD-7%'",
+        ).n,
+      }));
+    const before = await figures();
+    await click("Quarantine");
+    await p
+      .locator("article")
+      .filter({ hasText: "BAD-7" })
+      .getByRole("button")
+      .click();
+    assert.equal(await p.locator("[name=id]").inputValue(), "BAD-7");
+    await p.locator("[name=amount]").fill("220 USD");
+    await click("Replay record");
+    const after = await figures();
+    assert.equal(after.gross - before.gross, 22000);
+    assert.equal(after.totalExposure - before.totalExposure, 22000);
+    assert.equal(after.remaining - before.remaining, 22000);
+    assert.equal(after.recovered, before.recovered);
+    assert.equal(after.held, 0);
+    assert.equal(after.loaded, 1);
+    await p.reload();
+    await p.waitForSelector("tbody tr");
+    assert.deepEqual(await figures(), after);
+    await click("Audit log");
+    assert.equal(
+      await p.getByText("BAD-7 · Replayed", { exact: true }).count(),
+      1,
+    );
+    await click("Quarantine");
+    assert.equal(
+      await p.locator("article").filter({ hasText: "BAD-7" }).count(),
+      0,
+    );
+    console.log({ before, after });
     assert.deepEqual(errors, []);
     console.log(
       "PASS: dashboard, filters, evidence, workflow, simulation, replay, reload, briefing, reset, mobile",

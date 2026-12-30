@@ -916,3 +916,28 @@ input[type="range"] {
     font-size: 11px;
   }
 }
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+.fields input,
+.fields select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.fields input:read-only {
+  background: #e9eef3;
+}
+#repair button {
+  margin-top: 16px;
+}
+.localnote {
+  font-size: 12px;
+  margin: 12px 0 0;
+}
+.error {
+  overflow-wrap: anywhere;
+}
