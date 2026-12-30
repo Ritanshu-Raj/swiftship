@@ -823,3 +823,29 @@ tr[hidden] {
     break-inside: avoid;
   }
 }
+
+.insight {
+  background: #e6f4f1;
+  color: #124841;
+  padding: 13px 18px;
+  border-left: 3px solid #08796a;
+  border-radius: 8px;
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.insight details[open] {
+  width: 100%;
+}
+.insight li {
+  margin: 6px 0;
+}
+.math {
+  background: #e1f2ee;
+  color: #104f47;
+  padding: 12px;
+  border-radius: 8px;
+  font-weight: 600;
+}

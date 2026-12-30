@@ -34,8 +34,9 @@ function verify() {
     ) || [])
       assert.ok(allowed.has(token), "Unverified reference " + token);
     assert.ok(
-      (body.includes(c.oid) && body.includes(order.due)) ||
-        (body.includes(c.oid) && body.includes(bill.time)),
+      (body.includes(c.oid) &&
+        body.includes(readable(order.due).split(",")[0])) ||
+        (body.includes(c.oid) && body.includes(readable(bill.time))),
     );
   }
   for (const kind of ["Billing overcharge", "SLA breach"]) {
@@ -72,7 +73,7 @@ function verify() {
     total,
     top.map((c) => c.oid),
   );
-  assert.equal(total, 1315900);
+  assert.equal(total, 1305830);
   for (const c of top) assert.match(evidence(c).note, /Carrier report/);
   const report = [
     "# November 2026 reconciliation",
@@ -101,7 +102,7 @@ function verify() {
           usd(r.amount),
       ),
     "## Three largest exceptions",
-    ...top.map((c) => evidence(c).note.replaceAll("\n", "  \n")),
+    ...top.map((c) => humanText(evidence(c).note).replaceAll("\n", "  \n")),
     "## Carrier notice and customer update",
     ...["Billing overcharge", "SLA breach"].map((k) =>
       email(
@@ -131,7 +132,7 @@ function verify() {
     29500,
   );
   assert.equal(single("select risk from cases where item='INV-6'").risk, 12500);
-  assert.equal(single("select risk from cases where item='INV-X'").risk, 22000);
+  assert.equal(single("select risk from cases where item='INV-X'").risk, 45600);
   assert.equal(
     single("select reason from cases where oid='SS-1007'").reason,
     "Movement after delivery",
@@ -155,5 +156,42 @@ function verify() {
   );
   db.run("update bills set amount=20600 where id='B-1'");
   assert.equal(single("select count(*) n from cases where item='B-1'").n, 0);
+  assert.equal(money("0.00"), 0);
+  assert.throws(() => money("GBP 400"));
+  assert.throws(() => money(["99"]));
+  assert.throws(() => stamp("2026-11-31T00:00:00Z"));
+  const event = batch.events[0];
+  assert.equal(
+    loadBatch({ events: [{ ...event, status: "Delayed" }] }).held,
+    1,
+  );
+  assert.equal(
+    single("select status from events where id=?", [event.id]).status,
+    event.status,
+  );
+  insert("orders", { ...batch.orders[0], id: "SS-9000" });
+  assert.equal(
+    single(
+      "select count(*) n from cases where oid='SS-9000' and kind='Orphan or conflict'",
+    ).n,
+    0,
+  );
+  insert("bills", {
+    ...batch.bills.find((b) => b.id === "INV-19"),
+    id: "SECOND-CANCELLED",
+  });
+  assert.equal(
+    single("select sum(risk) n from cases where oid='SS-1019'").n,
+    59000,
+  );
+  db.run("update bills set amount=20601 where id='B-1'");
+  assert.equal(single("select risk from cases where item='B-1'").risk, 101);
+  db.run("update events set time='2026-11-28T23:59:59Z' where id='WEB-1'");
+  assert.equal(
+    single(
+      "select count(*) n from cases where oid='TEST-1' and kind='Stalled shipment'",
+    ).n,
+    1,
+  );
   console.log("PASS");
 }

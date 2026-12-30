@@ -7,7 +7,7 @@ const esc = (x) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
-const key = "swiftship-nov-v1";
+const key = "swiftship-nov-v2";
 let view = "Overview",
   filters = { carrier: "", tier: "", kind: "" },
   cases = [],
@@ -205,11 +205,40 @@ function metric(title, value, sub, css = "") {
   return `<article class="kpi ${css}"><span><i>${icon(css)}</i>${title}</span><b class="metric">${value}</b><small>${sub}</small></article>`;
 }
 const fixes = {
-  "SLA breach": "Prevent missed promises",
+  "SLA breach": "Contact carriers about overdue orders first",
   "Billing overcharge": "Dispute incorrect bills",
-  "Orphan or conflict": "Match unlinked records",
-  "Stalled shipment": "Chase missing scans",
+  "Orphan or conflict": "Check unmatched references before payment",
+  "Stalled shipment": "Request the last confirmed location",
 };
+function basis(c, o) {
+  if (c.kind === "SLA breach")
+    return (
+      usd(o.value) +
+      " order × " +
+      (c.tier === "Enterprise" ? 10 : 5) +
+      "% service credit = " +
+      usd(c.risk)
+    );
+  if (c.reason === "Above contract")
+    return (
+      usd(evidence(c).bill.amount) +
+      " billed less " +
+      usd(o.rate) +
+      " contracted = " +
+      usd(c.risk)
+    );
+  if (c.kind === "Stalled shipment")
+    return "More than 48 hours without a scan. Allow $25 for tracing.";
+  return c.risk
+    ? "Full invoice held for review."
+    : "No dollar amount assigned without billing evidence.";
+}
+function snapshot(types, carriers) {
+  const first = types[0],
+    lead = carriers[0];
+  return `<section class="insight"><div>${first ? "<strong>" + first.label + " · " + usd(first.amount) + "</strong> &nbsp; " + fixes[first.label] + ". " + (lead.label === "Unknown" ? "Unmatched records" : lead.label) + " has the highest exposure in this view (" + usd(lead.amount) + ")." : "No cases match this selection."}</div>
+ <details><summary>How risk is calculated</summary><p>November demo assumptions · USD at 1 Dec 2026, 00:00 UTC</p><ul><li>Late or overdue orders cost 10% of order value for Enterprise and 5% for Standard. Cancelled orders are excluded.</li><li>Above $1 in excess charges, count the full difference. Count a second bill, cancelled shipment charge or unmatched invoice at face value.</li><li>After 48 hours of tracking silence, allow $25 for tracing. This can apply alongside a service credit. Conflicting scans alone add $0.</li><li>€1 = $1.10. Gross exposure stays fixed when credits are posted. See Recovery for confirmed credits.</li></ul></details></section>`;
+}
 function overview() {
   const { carrier, tier, kind } = filters,
     args = [carrier, carrier, tier, tier],
@@ -250,7 +279,7 @@ function overview() {
   }
   page.innerHTML = `<div class="row title"><h1>Shipment risk</h1><div class="filters">${select("carrier", "carriers")}${select("tier", "tiers")}${select("kind", "exceptions")}<button onclick="clearFilters()">Clear</button></div></div>
 <a class="jump" href="#queue">View exceptions ↓</a><div class="grid">${metric("Total at risk", usd(stats.total), cases.length + " exceptions · gross", "hero")}${metric("SLA breach rate", n ? ((100 * breaches) / n).toFixed(1) + "%" : "—", breaches + " of " + n + " active orders · all types", "clock")}${metric("Overcharges found", stats.bills, usd(stats.excess) + " in flagged charges", "bill")}${metric("Quarantined records", held.length, "Across all feeds · unfiltered", "hold")}</div>
-${analytics(chart("kind"), chart("carrier"), stats.total)}
+${snapshot(chart("kind"), chart("carrier"))}${analytics(chart("kind"), chart("carrier"), stats.total)}
 <article class="queue" id="queue"><div class="row"><h2>Exceptions <span>${cases.length}</span></h2><input aria-label="Search cases" placeholder="Order or invoice ID" oninput="searchQueue(this.value)"><button onclick="exportCases()">Export CSV</button></div><p id="empty" hidden>No matching order or invoice.</p>
 <table><thead><tr><th>Order</th><th>Exception</th><th>Carrier</th><th>Tier</th><th>Workflow</th><th>At risk ↓</th></tr></thead><tbody>${cases.map((c, i) => `<tr onclick="inspectCase(${i})"><td><button>${c.oid}</button></td><td><em style="--tone:${colors[c.kind]}">${c.kind}</em></td><td>${c.carrier}</td><td>${c.tier}</td><td><span class="state">${{ "Mark Resolved": "Resolved", "Approve Dispute": "Approved", Escalate: "Escalated" }[c.state] || c.state}</span></td><td><b>${usd(c.risk)}</b> ${icon("arrow")}</td></tr>`).join("")}</tbody></table>${cases.length ? "" : "No matching exceptions. Clear filters to see all."}</article>`;
 }
@@ -352,6 +381,8 @@ function inspectCase(i) {
   }
   const erp = order.raw
     ? "<strong>" +
+      esc(JSON.parse(order.raw).customer || "Customer unlisted") +
+      "<br>" +
       order.carrier +
       " · " +
       order.tier +
@@ -360,7 +391,7 @@ function inspectCase(i) {
       " · " +
       usd(order.value) +
       " order</p>Promised by<br>" +
-      order.due +
+      readable(order.due) +
       "<p>Contract <b>" +
       usd(order.rate) +
       "</b></p>"
@@ -371,7 +402,7 @@ function inspectCase(i) {
         '<div class="scan"><b>' +
         s.status +
         "</b><br><small>" +
-        s.time +
+        readable(s.time) +
         "</small><br>" +
         esc(JSON.parse(s.raw).incident || "") +
         "</div>",
@@ -385,13 +416,13 @@ function inspectCase(i) {
         " · " +
         usd(b.amount) +
         "</strong><br>" +
-        b.time +
+        readable(b.time) +
         "</p>",
     )
     .join("");
   $("#detail").innerHTML =
     `<h2>${c.oid} / ${c.kind}</h2><h1>${usd(c.risk)} at risk</h1>
- <strong>${esc(c.reason)}</strong> · ${esc(note.split("\n")[1])}<p>${next[c.kind]}</p>
+ <strong>${esc(c.reason)}</strong> · ${esc(note.split("\n").find((line) => line.startsWith("Carrier report")) ? humanText(note.split("\n").find((line) => line.startsWith("Carrier report"))) : note.split("\n")[1])}<p class="math">${basis(c, order)}</p><p>${next[c.kind]}</p>
  <div class="grid">${panel("Order", order.raw ? [order] : [], erp)}${panel("Tracking · UTC", scans, timeline)}${panel("Billing", bills, invoices)}</div>
  <div class="row"><input id="owner" aria-label="Assigned team" placeholder="Assigned team" maxlength="60"><input id="notes" aria-label="Case notes" placeholder="Notes or credit reference" maxlength="180"></div>
  <div class="row controls">${actions
@@ -557,7 +588,12 @@ function briefing() {
   page.innerHTML =
     '<h1>Top three exceptions</h1><p>Across all carriers and tiers • November 2026</p><div class="grid">' +
     top
-      .map((c) => "<article><pre>" + esc(evidence(c).note) + "</pre></article>")
+      .map(
+        (c) =>
+          "<article><pre>" +
+          esc(humanText(evidence(c).note)) +
+          "</pre></article>",
+      )
       .join("") +
     '</div><h2>Ready to send</h2><div class="grid">' +
     ["Billing overcharge", "SLA breach"]
@@ -584,29 +620,27 @@ initSqlJs()
     try {
       data = localStorage.getItem(key);
     } catch {}
-    if (data)
-      db = new SQL.Database(
-        Uint8Array.from(atob(data), (c) => c.charCodeAt(0)),
-      );
-    else fresh();
-    // Migrate only the original synthetic scan times, preserving local decisions.
-    if (data)
-      transaction(() => {
-        for (const event of seed().events.filter(
-          (e) => e.status === "OutForDelivery",
-        )) {
-          const old = single("select time from events where id=?", [event.id]);
-          if (
-            old.time &&
-            Date.parse(event.time) - Date.parse(old.time) === 86400000
-          )
-            db.run("update events set time=?,raw=? where id=?", [
-              event.time,
-              JSON.stringify(event),
-              event.id,
-            ]);
-        }
-      });
+    let recovered = false;
+    if (data) {
+      try {
+        db = new SQL.Database(
+          Uint8Array.from(atob(data), (c) => c.charCodeAt(0)),
+        );
+        check(
+          single("pragma quick_check").quick_check === "ok",
+          "Invalid database",
+        );
+        rows("select * from cases limit 1");
+        rows("select * from audit limit 1");
+      } catch {
+        db = null;
+        fresh();
+        recovered = true;
+      }
+    } else fresh();
     show(view);
+    if (recovered)
+      notice.textContent =
+        "Saved data could not be read. Showing the original batch. Saving a new action will replace the damaged copy.";
   })
   .catch((e) => (page.textContent = e.message));

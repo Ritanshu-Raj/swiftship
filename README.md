@@ -1,5 +1,52 @@
 ﻿# SwiftShip | Shipment risk
 
+[Open the demo](https://swiftship-lac.vercel.app/) · [Review the evidence](RECONCILIATION.md)
+
+A carrier can bill exactly the agreed rate and still leave a shipment at risk. Open **SS-1070** in Quick tour. The invoice matches the $507 contract. The shipment missed its departure, and delivery came a day late. The $900 exposure comes from the service agreement.
+
+## November at a glance
+
+| What happened | Flags | Exposure |
+|---|---:|---:|
+| Delivery deadline missed | 19 | $8,201.30 |
+| Billing discrepancy | 20 | $4,251.00 |
+| Missing order or conflicting scans | 3 | $456.00 |
+| Tracking silent for over 48 hours | 6 | $150.00 |
+| **Total** | **48** | **$13,058.30** |
+
+A shipment can appear more than once. For instance, SS-1066 has a late delivery, a silence in tracking and an invoice above contract. Each represents a different cost. Gross exposure is the amount to investigate. Finance still needs to confirm any recovery.
+
+![November dashboard](dashboard.png)
+
+## How the records fit together
+
+```mermaid
+flowchart TD
+    A[ERP orders] --> V[Validate and normalize]
+    B[Tracking events] --> V
+    C[Invoice ledger] --> V
+    V -->|Invalid or conflicting ID| Q[Quarantine with reason]
+    Q -->|Correct and replay| V
+    V -->|New ID| D[(SQLite)]
+    V -->|Exact repeat| S[Skip and count]
+    D --> T[Timeline and ledger views]
+    T --> R[Reconciliation by order ID]
+    R --> E[Evidence and ranked cases]
+    E --> W[Review and confirm credits]
+    W --> L[Local audit log]
+    L --> F[Recovery report]
+```
+
+## Why these choices
+
+A fixed clock makes the same shipment reproducible in an interview. The seeded generator varies account names, scan times, rates, invoices and delays. Raw JSON stays attached to each record so a reviewer can check exactly what came in.
+
+SQLite runs on the reviewer's machine. This keeps a public demo isolated from other visitors. This release uses a new local storage key for the revised fixtures. Older demo actions stay in the previous key. If the saved database cannot be read, the app shows a warning and starts with clean data. The next saved action replaces the unreadable copy.
+
+Before a real rollout, agree on credit rules with Finance, ingest authenticated feeds into shared storage, add role-based approvals and persist immutable credit receipts. The current workflow records full credits only.
+
+## Run locally
+
 Open **index.html** in a modern browser. The app runs locally from files, with no server, build, login or API key. For Vercel use this folder as the root with the Other preset and no build command. Keep vendor/ next to index.html.
 
 [November figures, diagnoses and email drafts](RECONCILIATION.md) · [Seed exports](data/)

@@ -14,7 +14,7 @@ async function run() {
     await p.goto(require("url").pathToFileURL(__dirname + "/index.html").href);
     await p.waitForSelector("tbody tr");
     assert.equal(await p.locator("tbody tr").count(), 48);
-    assert.equal(await p.locator(".hero b").innerText(), "$13,159.00");
+    assert.equal(await p.locator(".hero b").innerText(), "$13,058.30");
     await p.screenshot({ path: process.env.PREVIEW || "preview.png" });
     for (const [i, v] of [
       "Cobalt",
@@ -110,6 +110,15 @@ async function run() {
         );
       }
     }
+    await p.locator(".insight summary").click();
+    await p.locator(".bar").first().click();
+    assert.equal(await p.locator("tbody tr").count(), 21);
+    await p.evaluate(() =>
+      localStorage.setItem("swiftship-nov-v2", "invalid!"),
+    );
+    await p.reload();
+    await p.getByText(/Saved data could not/).waitFor();
+    assert.equal(await p.locator("tbody tr").count(), 48);
     assert.deepEqual(errors, []);
     console.log(
       "PASS: dashboard, filters, evidence, workflow, simulation, replay, reload, briefing, reset, mobile",

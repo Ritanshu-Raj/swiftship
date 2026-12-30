@@ -25,6 +25,10 @@ function stamp(v) {
   return v;
 }
 function money(v) {
+  check(
+    typeof v === "string" || typeof v === "number",
+    "Expected a USD or EUR amount",
+  );
   const m = /^(?:(USD|EUR|\$) *)?(\d{1,7})(?:\.(\d\d?))?(?: (USD|EUR))?$/.exec(
     String(v),
   );
@@ -194,6 +198,23 @@ function evidence(c) {
   ].join("\n");
   return { order, scans, bills, bill, delivered, note };
 }
+function readable(v) {
+  return (
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "UTC",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(v)) + " UTC"
+  );
+}
+function humanText(s) {
+  return s.replace(/2026-(?:11|12)-\d\dT\d\d:\d\d:\d\dZ/g, readable);
+}
 function email(c) {
   const { order, bill, delivered } = evidence(c);
   if (c.kind === "Billing overcharge")
@@ -201,7 +222,7 @@ function email(c) {
 
 Hello ${c.carrier} billing team,
 
-We received ${bill.id} on ${bill.time} for shipment ${c.oid}. The invoice lists ${usd(bill.amount)}. Our agreed rate is ${usd(order.rate)}.
+We received ${bill.id} on ${readable(bill.time)} for shipment ${c.oid}. The invoice lists ${usd(bill.amount)}. Our agreed rate is ${usd(order.rate)}.
 
 ${c.reason.startsWith("Second") ? "We already have invoice " + evidence(c).bills[0].id + " for this shipment. Could you check whether the second charge was issued in error?" : c.reason.startsWith("Cancelled") ? "Our order record shows this shipment was cancelled." : "The charge exceeds our agreed rate."}
 
@@ -212,7 +233,7 @@ SwiftShip Operations`;
 
 Hello,
 
-We’re sorry we missed the promised delivery window ending ${order.due} for ${c.oid}. ${delivered ? "Our carrier recorded delivery at " + delivered.time + ". Please tell us if the shipment has not arrived." : "We have no confirmed delivery scan. We will ask " + c.carrier + " to verify the shipment’s location."}
+We’re sorry your shipment ${c.oid} missed its ${readable(order.due).split(",")[0]} delivery date. ${delivered ? "Our carrier recorded delivery on " + readable(delivered.time) + ". Please tell us if the shipment has not arrived." : "We have no confirmed delivery scan. We will ask " + c.carrier + " to verify the shipment’s location."}
 
 We will follow up within one business day with ${delivered ? "the outcome of our service credit review" : "a status update and any revised delivery time"}.
 
