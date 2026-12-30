@@ -15,7 +15,7 @@ async function run() {
     });
     p.setDefaultTimeout(9000);
     const click = (t) => p.getByText(t, { exact: false }).first().click();
-    await p.goto(require("url").pathToFileURL(__dirname + "/index.html").href);
+    await p.goto(require("url").pathToFileURL(__dirname + "/workspace.html").href);
     await p.waitForSelector("tbody tr");
     assert.equal(await p.locator("tbody tr").count(), 48);
     assert.equal(await p.locator(".hero b").innerText(), "$13,058.30");
