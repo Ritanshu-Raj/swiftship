@@ -193,5 +193,56 @@ function verify() {
     ).n,
     1,
   );
+  freshTests();
+  function freshTests() {
+    db = new SQL.Database();
+    db.run(schema);
+    loadBatch(seed());
+    assert.equal(scenario(0, 0).amount, 0);
+    assert.equal(scenario(20, 75).amount, 482851);
+    assert.equal(single("select count(*) n from refunds").n, 3);
+    const q = single("select * from quarantine where source='orders'");
+    transaction(() => replay(q, { ...JSON.parse(q.raw), carrier: "Atlas" }));
+    loadBatch(seed());
+    assert.equal(counts()[3], 2);
+    assert.equal(
+      insert(
+        "events",
+        Object.fromEntries(Object.entries(seed().events[0]).reverse()),
+      ),
+      false,
+    );
+    loadBatch(dirty(1));
+    const ref = single("select ref from cases where item='B-1'").ref;
+    assert.throws(() => postCredit(ref, "REF1", 100));
+    audit(ref, "Approve Dispute");
+    postCredit(ref, "REF1", 10000);
+    assert.throws(() => postCredit(ref, "ref1", 100));
+    assert.throws(() => postCredit(ref, "REF2", 14501));
+    postCredit(ref, "REF2", 14500);
+    const bad = single("select * from quarantine where raw like '%BAD-1%'");
+    transaction(() =>
+      replay(bad, {
+        ...JSON.parse(bad.raw),
+        amount: "220 USD",
+        time: "2026-11-21T08:00:00Z",
+      }),
+    );
+    assert.equal(single("select recovered from recovery").recovered, 24500);
+    assert.equal(
+      single("select outstanding from balances where ref=?", [ref]).outstanding,
+      20500,
+    );
+    insert("events", {
+      id: "LATE-SCAN",
+      order: "SS-1070",
+      status: "Delivered",
+      time: "2026-11-26T09:00:00Z",
+    });
+    assert.equal(
+      single("select reason from cases where item='LATE-SCAN'").reason,
+      "Repeated delivery",
+    );
+  }
   console.log("PASS");
 }

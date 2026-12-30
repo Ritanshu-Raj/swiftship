@@ -7,7 +7,7 @@ const esc = (x) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
-const key = "swiftship-nov-v2";
+const key = "swiftship-nov-v3";
 let view = "Overview",
   filters = { carrier: "", tier: "", kind: "" },
   cases = [],
@@ -68,18 +68,26 @@ function simulate() {
 }
 function show(name) {
   view = name;
+  window.scrollTo(0, 0);
   notice.textContent = "";
   document
     .querySelectorAll("nav button")
     .forEach((b, i) =>
       b.classList.toggle(
         "active",
-        ["Overview", "Quarantine", "Briefing", "Audit", "Recovery"][i] === name,
+        [
+          "Overview",
+          "Quarantine",
+          "Briefing",
+          "Audit",
+          "Recovery",
+          "Operations",
+        ][i] === name,
       ),
     );
   held = rows("select * from quarantine order by rowid desc");
   $("#count").textContent = held.length;
-  $("#crumb").textContent = name;
+  $("#crumb").textContent = name === "Operations" ? "Action desk" : name;
   $(".sources").innerHTML = ["orders", "events", "bills"]
     .map(
       (t, i) =>
@@ -111,7 +119,17 @@ function show(name) {
         )
         .join("") || "No actions recorded in this browser.");
   if (name === "Briefing") briefing();
+  if (name === "Operations") desk();
   extras(name);
+  if (name === "Recovery") receipts();
+  document
+    .querySelectorAll("nav button")
+    .forEach((b) =>
+      b.setAttribute(
+        "aria-current",
+        b.classList.contains("active") ? "page" : "false",
+      ),
+    );
 }
 function edit(i) {
   $("#detail").innerHTML =
@@ -245,6 +263,11 @@ function overview() {
     scope = " where (?='' or carrier=?) and (?='' or tier=?)";
   const all = [...args, kind, kind],
     where = scope + " and (?='' or kind=?)";
+  invoiceIndex = new Map(
+    rows("select oid,group_concat(id,' ') ids from bills group by oid").map(
+      (r) => [r.oid, r.ids],
+    ),
+  );
   cases = rows(
     "select *,coalesce((select action from audit a where a.ref=cases.ref and action!='Save note' order by rowid desc limit 1),'Open') state from cases" +
       where +
@@ -316,15 +339,12 @@ function csv(name, data) {
     ].join("\r\n"),
   );
 }
+let invoiceIndex;
 function searchQueue(q) {
   let visible = 0;
   document.querySelectorAll("tbody tr").forEach((tr, i) => {
     const c = cases[i];
-    const hit = [
-      c.oid,
-      c.item,
-      ...rows("select id from bills where oid=?", [c.oid]).map((r) => r.id),
-    ]
+    const hit = [c.oid, c.item, invoiceIndex.get(c.oid) || ""]
       .join(" ")
       .toLowerCase()
       .includes(q.trim().toLowerCase());
@@ -348,7 +368,8 @@ function inspectCase(i) {
   const history = rows("select * from audit where ref=? order by rowid desc", [
     c.ref,
   ]);
-  const credited = history.some((a) => a.action === "Credit confirmed");
+  const balance = single("select * from balances where ref=?", [c.ref]);
+  const credited = balance.outstanding === 0;
   const next = {
     "SLA breach":
       "Verify the delivery time with the carrier and update the customer.",
@@ -425,6 +446,7 @@ function inspectCase(i) {
  <strong>${esc(c.reason)}</strong> · ${esc(note.split("\n").find((line) => line.startsWith("Carrier report")) ? humanText(note.split("\n").find((line) => line.startsWith("Carrier report"))) : note.split("\n")[1])}<p class="math">${basis(c, order)}</p><p>${next[c.kind]}</p>
  <div class="grid">${panel("Order", order.raw ? [order] : [], erp)}${panel("Tracking · UTC", scans, timeline)}${panel("Billing", bills, invoices)}</div>
  <div class="row"><input id="owner" aria-label="Assigned team" placeholder="Assigned team" maxlength="60"><input id="notes" aria-label="Case notes" placeholder="Notes or credit reference" maxlength="180"></div>
+  ${balance.paid ? "<p>Posted credits: " + usd(balance.paid) + " · Remaining: " + usd(balance.outstanding) + "</p>" : ""}
  <div class="row controls">${actions
    .slice(0, 4)
    .map((a, j) =>
@@ -433,7 +455,7 @@ function inspectCase(i) {
        : `<button onclick="act(${i},${j})">${a}</button>`,
    )
    .join("")}
- ${c.kind === "Billing overcharge" && !credited && history.some((a) => a.action === "Approve Dispute") ? `<button class="primary" onclick="act(${i},4)">Confirm full credit</button>` : ""}</div>
+ ${c.kind === "Billing overcharge" && !credited && history.some((a) => a.action === "Approve Dispute") ? `<label>Credit in USD · ${usd(balance.outstanding)} left <input id="credit" type="number" min="0.01" step="0.01" value="${(balance.outstanding / 100).toFixed(2)}"></label><button class="primary" onclick="act(${i},4)">Record credit</button>` : ""}</div>
  <div class="error" role="alert"></div>
  ${history.map((a) => "<p>" + esc(a.action) + " · " + a.at + "<br>" + esc(a.detail) + "</p>").join("")}`;
   modal.showModal();
@@ -449,36 +471,28 @@ function act(i, j) {
   const c = cases[i],
     note = $("#notes").value.trim(),
     owner = $("#owner").value.trim();
-  if (
-    j === 4 &&
-    (c.kind !== "Billing overcharge" ||
-      !single(
-        "select count(*) n from audit where ref=? and action='Approve Dispute'",
-        [c.ref],
-      ).n ||
-      single(
-        "select count(*) n from audit where ref=? and action='Credit confirmed'",
-        [c.ref],
-      ).n)
-  )
-    return;
-  if ((j === 4 && !note) || (j === 3 && !note && !owner)) {
-    $(".error").textContent =
-      j === 4 ? "Enter the credit reference first." : "Add an owner or note.";
-    return;
+  if (j === 4) {
+    try {
+      check(note, "Enter the credit reference first.");
+      const amount = money($("#credit").value);
+      if (!confirm("Record " + usd(amount) + " received for " + c.item + "?"))
+        return;
+      postCredit(c.ref, note, amount);
+    } catch (e) {
+      $(".error").textContent = e.message;
+      return;
+    }
+  } else {
+    if (j === 3 && !note && !owner) {
+      $(".error").textContent = "Add an owner or note.";
+      return;
+    }
+    audit(
+      c.ref,
+      actions[j],
+      [owner, note, c.reason].filter(Boolean).join(" · "),
+    );
   }
-  if (
-    j === 4 &&
-    !confirm(
-      "Confirm that Finance received " + usd(c.risk) + " for " + c.item + "?",
-    )
-  )
-    return;
-  audit(
-    c.ref,
-    actions[j],
-    [owner, note, j === 4 ? usd(c.risk) : c.reason].filter(Boolean).join(" · "),
-  );
   modal.close();
   show(view);
   notice.textContent =
@@ -486,13 +500,11 @@ function act(i, j) {
   save();
 }
 function portfolio() {
-  const r =
-    single(`select coalesce(sum(risk),0) gross,coalesce(sum(risk) filter(where credited),0) recovered,coalesce(sum(risk) filter(where not credited),0) remaining,coalesce(sum(risk) filter(where approved and not credited),0) pending,round(100.0*sum(risk) filter(where credited)/nullif(sum(risk),0),1) pct from
- (select *,exists(select 1 from audit a where a.ref=c.ref and action='Credit confirmed') credited,exists(select 1 from audit a where a.ref=c.ref and action='Approve Dispute') approved from cases c where kind='Billing overcharge')`);
+  const r = single("select * from recovery");
   const carriers =
     rows(`with performance as (select carrier,count(*) orders, round(avg(case when delivered<=due then 100.0 else 0 end),1) ontime,round(avg(case when delivered>due then 24*(julianday(delivered)-julianday(due)) end),1) late from orders left join timeline t on orders.id=t.oid and pos=1 where state='Open' group by carrier)
  select carrier,orders,ontime,late,(select count(*) from cases c where c.carrier=p.carrier and kind='Stalled shipment') stalled,(select count(*) from cases c where c.carrier=p.carrier and kind='Billing overcharge') bills,(select sum(risk) from cases c where c.carrier=p.carrier) risk from performance p order by risk desc`);
-  page.innerHTML = `<h1>Billing recovery</h1><p>All carriers · Only a confirmed credit reduces outstanding billing exposure.</p><div class="grid">${metric("Flagged", usd(r.gross), "All overcharges", "hero")}${metric("Approved", usd(r.pending), "Waiting for credit", "clock")}${metric("Recovered", usd(r.recovered), (r.pct || 0) + "% of flagged charges", "bill")}${metric("Outstanding", usd(r.remaining), "Includes unapproved cases", "hold")}</div>
+  page.innerHTML = `<h1>Billing recovery</h1><p>All carriers · Posted receipts keep their original value when an invoice changes.</p><div class="grid">${metric("Flagged", usd(r.gross), "All overcharges", "hero")}${metric("Approved", usd(r.pending), "Waiting for credit", "clock")}${metric("Recovered", usd(r.recovered), (r.pct || 0) + "% of flagged charges", "bill")}${metric("Outstanding", usd(r.remaining), "Includes unapproved cases", "hold")}</div>
  <h2>Carrier performance</h2><p>On-time rate includes overdue open orders. Delay averages cover late deliveries only.</p>
  <div class="grid">${carriers.map((c) => `<article><h2>${c.carrier}</h2><strong>${usd(c.risk || 0)} gross exposure</strong><p>${c.orders} active orders · ${c.ontime}% on time</p><p>Mean delay · ${c.late == null ? "—" : c.late + " hours"}</p><p>${c.bills} billing flags · ${c.stalled} stalled</p><button onclick="filters={carrier:'${c.carrier}',kind:'',tier:''};show('Overview')">Review cases →</button></article>`).join("")}</div><button id="exportCarriers">Export carriers</button>`;
   $("#exportCarriers").onclick = () =>

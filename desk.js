@@ -1,0 +1,120 @@
+function receipts() {
+  const list = rows("select * from receipts order by rowid desc");
+  page.insertAdjacentHTML(
+    "beforeend",
+    '<h2 class="gap">Credit receipts</h2><article>' +
+      (list
+        .map(
+          (r) =>
+            "<p><b>" +
+            esc(r.code) +
+            " · " +
+            usd(r.cents) +
+            "</b> " +
+            esc(r.ref) +
+            " · " +
+            readable(r.posted) +
+            "</p>",
+        )
+        .join("") ||
+        "No credits posted. Approve a billing dispute and reopen it to record a receipt.") +
+      "</article>",
+  );
+}
+function estimate() {
+  const a = Number($("#prevent").value),
+    b = Number($("#collect").value);
+  $("#forecast").textContent = usd(scenario(a, b).amount);
+  $("#assumption").textContent =
+    a + "% of SLA costs avoided and " + b + "% of outstanding bills recovered.";
+}
+function drill(carrier) {
+  const last = single(
+    "select action from audit where ref=? and action in ('Feed paused','Feed restored') order by rowid desc",
+    [carrier],
+  );
+  const paused = last.action === "Feed paused";
+  const pending = rows(
+    "select o.id,t.time from orders o join timeline t on t.oid=o.id and pos=1 where carrier=? and state='Open' and delivered is null order by time",
+    [carrier],
+  );
+  const lastScan = single(
+    "select max(time) t from events e join orders o on o.id=e.oid where carrier=?",
+    [carrier],
+  ).t;
+  $("#drill").innerHTML =
+    "<h2>" +
+    carrier +
+    (paused ? " · Simulated outage" : " · Snapshot") +
+    "</h2><p>Last scan: " +
+    (lastScan ? readable(lastScan) : "No scan") +
+    "</p><p>" +
+    pending.length +
+    " shipments awaiting delivery confirmation: " +
+    pending.map((p) => p.id).join(", ") +
+    "</p>" +
+    (paused
+      ? "<ol><li>Call dispatch. Request locations for the orders above.</li><li>Keep the last verified scan. Flag any new promises for manual review.</li><li>Replay the saved carrier batch and check for duplicate IDs.</li></ol>"
+      : "") +
+    '<button class="primary">' +
+    (paused ? "Restore and replay" : "Simulate interruption") +
+    "</button>";
+  $("#drill button").onclick = () => {
+    const result = transaction(() => {
+      const orders = new Set(
+        seed()
+          .orders.filter((o) => o.carrier === carrier)
+          .map((o) => o.id),
+      );
+      const events = seed().events.filter(
+        (e) => orders.has(e.order) && e.id !== "EV-BAD",
+      );
+      const result = paused ? loadBatch({ events }) : null;
+      audit(
+        carrier,
+        paused ? "Feed restored" : "Feed paused",
+        result ? JSON.stringify(result) : "Exercise only",
+      );
+      return result;
+    });
+    drill(carrier);
+    if (result)
+      $("#drill").insertAdjacentHTML(
+        "beforeend",
+        '<p role="status">Replay complete. ' +
+          result.added +
+          " added, " +
+          result.duplicates +
+          " already loaded, " +
+          result.held +
+          " held.</p>",
+      );
+    save();
+  };
+}
+function desk() {
+  const priorities = rows(
+    `select kind,sum(risk) amount,count(*) n from cases c where not exists(select 1 from audit a where a.ref=c.ref and action in ('Mark Resolved','Credit confirmed') and a.rowid=(select max(rowid) from audit where ref=c.ref and action!='Save note')) group by kind order by amount desc`,
+  );
+  const teams = {
+    "SLA breach": "Customer care",
+    "Billing overcharge": "Finance",
+    "Orphan or conflict": "Data operations",
+    "Stalled shipment": "Dispatch",
+  };
+  page.innerHTML = `<h1>Action desk</h1><p>Open work by gross exposure. Choose a category to review its cases.</p>
+ <div class="grid teams">${priorities.map((p) => `<article><small>${teams[p.kind]} · ${p.n} cases</small><h2>${usd(p.amount)}</h2><button onclick="filters={carrier:'',tier:'',kind:'${p.kind}'};show('Overview')">${p.kind} →</button></article>`).join("") || "All cases closed."}</div>
+ <section class="analytics"><article><h2>What could we save?</h2><small>One month at November volumes · scenario only</small><b class="metric" id="forecast"></b><p id="assumption" aria-live="polite"></p>
+ <label>Prevent late delivery costs<input type="range" min="0" max="100" value="20" id="prevent" oninput="estimate()"></label>
+ <label>Collect outstanding charges<input type="range" min="0" max="100" value="75" id="collect" oninput="estimate()"></label></article>
+ <article><h2>Carrier outage drill</h2><p>Practice with saved scans. No external service is connected.</p><select aria-label="Carrier for drill" onchange="drill(this.value)"><option>Beacon</option><option>Atlas</option><option>Cobalt</option></select><div id="drill"></div></article></section>
+ <h2>Customer refund requests</h2><p>Compare each request with the SLA allowance before issuing a credit. Requests are excluded from gross exposure to avoid counting the same loss twice.</p>
+ <div class="grid">${rows("select * from refunds")
+   .map(
+     (r) =>
+       `<article><small>${r.id} · ${r.oid}</small><h2>${r.decision}</h2>Requested ${usd(r.requested)}<p>Allowance: ${r.allowance == null ? "Unverified" : usd(r.allowance)}</p><button onclick="clearFilters();$('.queue input').value='${r.oid}';searchQueue('${r.oid}');$('#queue').scrollIntoView()">Review ${r.oid}</button></article>`,
+   )
+   .join("")}</div>`;
+  estimate();
+  drill("Beacon");
+}

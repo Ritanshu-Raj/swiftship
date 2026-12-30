@@ -4,6 +4,14 @@ create table events(id text primary key,oid,status,time,raw);
 create table bills(id text primary key,oid,time,amount,raw);
 create table quarantine(source,raw,reason,primary key(source,raw));
 create table audit(ref,action,at,detail);
+create index event_order on events(oid,time,id);
+create index invoice_order on bills(oid,time,id);
+create index audit_ref on audit(ref,action);
+create table repaired(source, original, primary key(source,original));
+create table receipts(code text primary key collate nocase, ref text, cents integer check(cents>0), posted text);
+create index receipt_case on receipts(ref);
+create table claims(id text primary key,oid,requested);
+insert into claims values ('CL-71','SS-1070',90000),('CL-72','SS-1060',85000),('CL-73','SS-9000',17500);
 create view timeline as select *,row_number() over(partition by oid order by time desc,id desc) pos,
 min(case when status='Delivered' then time end) over(partition by oid) delivered from events;
 create view ledger as select *,row_number() over(partition by oid order by time,id) seq from bills;
@@ -19,8 +27,20 @@ case when o.id is null or state='Cancelled' or seq>1 then amount else amount-rat
 case when o.id is null then 'Unmatched invoice' when state='Cancelled' then 'Cancelled shipment' when seq>1 then 'Second bill for one shipment' else 'Above contract' end,b.id
 from ledger b left join orders o on o.id=b.oid where o.id is null or state='Cancelled' or seq>1 or amount>rate+100
 union all
-select t.oid,'Orphan or conflict',0,case when o.id is null then 'Unmatched scan' when state='Cancelled' then 'Scan after cancellation' else 'Movement after delivery' end,t.id
-from timeline t left join orders o on o.id=t.oid where o.id is null or state='Cancelled' or (time>delivered and status!='Delivered');
+select t.oid,'Orphan or conflict',0,case when o.id is null then 'Unmatched scan' when state='Cancelled' then 'Scan after cancellation' when status='Delivered' then 'Repeated delivery' when status='PickedUp' and (delivered is null or time<delivered) then 'Pickup after dispatch' else 'Movement after delivery' end,t.id
+from timeline t left join orders o on o.id=t.oid where o.id is null or state='Cancelled' or time>delivered or (t.status='PickedUp' and exists(select 1 from events e where e.oid=t.oid and e.status='OutForDelivery' and e.time<t.time));
 create view cases as select p.*,coalesce(carrier,'Unknown') carrier,coalesce(tier,'Unknown') tier,
 kind||':'||item ref from problems p left join orders o on oid=o.id;
+create view balances as select *, max(0,risk-paid) outstanding from (
+select c.*,coalesce((select sum(cents) from receipts where ref=c.ref),0) paid,
+exists(select 1 from audit a where a.ref=c.ref and action='Approve Dispute') approved
+from cases c where kind='Billing overcharge');
+create view recovery as select coalesce(sum(risk),0) gross,coalesce(sum(outstanding),0) remaining,
+coalesce(sum(outstanding) filter(where approved),0) pending,
+coalesce((select sum(cents) from receipts),0) recovered,
+round(100.0*(select sum(cents) from receipts)/nullif(sum(risk),0),1) pct from balances;
+create view refunds as select q.*,o.carrier,c.risk allowance,
+case when o.id is null then 'Find order' when c.risk is null then 'Check eligibility' when q.requested>c.risk then 'Above allowance' else 'Within allowance' end decision
+from claims q left join orders o on o.id=q.oid left join cases c on q.oid=c.oid and c.kind='SLA breach';
+
 `;

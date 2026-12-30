@@ -849,3 +849,70 @@ tr[hidden] {
   border-radius: 8px;
   font-weight: 600;
 }
+
+input[type="range"] {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 8px 0 18px;
+  accent-color: #057869;
+}
+.gap,
+#drill,
+.grid article h2 {
+  margin-top: 14px;
+}
+#drill ol {
+  padding-left: 20px;
+}
+#drill li {
+  margin: 6px 0;
+}
+.controls label {
+  font-size: 12px;
+}
+#credit {
+  width: 100px;
+}
+@media (max-width: 1060px) {
+  nav {
+    flex-wrap: wrap;
+  }
+  nav button {
+    font-size: 12px;
+    padding: 8px 5px;
+  }
+}
+@media (max-width: 560px) {
+  nav button {
+    white-space: normal;
+  }
+  .controls button {
+    flex: 1;
+  }
+}
+
+.grid.teams {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.grid.teams button {
+  font-size: 12px;
+  padding: 8px;
+}
+@media (max-width: 1120px) {
+  .grid.teams {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 460px) {
+  .teams article {
+    padding: 10px;
+  }
+  .teams small {
+    font-size: 11px;
+  }
+  .grid.teams button {
+    padding: 5px;
+    font-size: 11px;
+  }
+}

@@ -81,13 +81,27 @@ function normalize(source, r) {
   }
   return [r.id, r.order, stamp(r.time), money(r.amount)];
 }
+function canonical(value) {
+  return JSON.stringify(value, (_, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map((k) => [k, v[k]]),
+        )
+      : v,
+  );
+}
 function insert(source, r) {
   check(["orders", "events", "bills"].includes(source), "Unknown feed");
   const values = normalize(source, r),
     raw = JSON.stringify(r);
   const old = single("select raw from " + source + " where id=?", [r.id]);
   if (old.raw) {
-    check(old.raw === raw, "ID already exists with different contents");
+    check(
+      canonical(JSON.parse(old.raw)) === canonical(r),
+      "ID already exists with different contents",
+    );
     return false;
   }
   db.run(
@@ -107,6 +121,15 @@ function loadBatch(batch) {
   for (const [source, list] of Object.entries(batch))
     for (const r of list) {
       try {
+        if (
+          single("select 1 ok from repaired where source=? and original=?", [
+            source,
+            canonical(r),
+          ]).ok
+        ) {
+          duplicates++;
+          continue;
+        }
         insert(source, r) ? added++ : duplicates++;
       } catch (e) {
         db.run("insert or ignore into quarantine values(?,?,?)", [
@@ -129,6 +152,10 @@ function audit(ref, action, detail = "") {
 }
 function replay(q, r) {
   check(insert(q.source, r), "Identical record already loaded");
+  db.run("insert or ignore into repaired values(?,?)", [
+    q.source,
+    canonical(JSON.parse(q.raw)),
+  ]);
   db.run("delete from quarantine where source=? and raw=?", [q.source, q.raw]);
   audit(r.id, "Replayed", JSON.stringify({ before: q, after: r }));
 }
@@ -238,4 +265,40 @@ We’re sorry your shipment ${c.oid} missed its ${readable(order.due).split(",")
 We will follow up within one business day with ${delivered ? "the outcome of our service credit review" : "a status update and any revised delivery time"}.
 
 SwiftShip Operations`;
+}
+
+function postCredit(ref, code, cents) {
+  return transaction(() => {
+    const b = single("select * from balances where ref=?", [ref]);
+    check(b.approved, "Approve the dispute first.");
+    check(
+      /^[A-Za-z0-9_-]{1,64}$/.test(code),
+      "Enter the credit reference first. Use letters, digits, hyphens or underscores.",
+    );
+    check(
+      !single("select code from receipts where code=?", [code]).code,
+      "This credit reference has already been posted.",
+    );
+    check(
+      Number.isSafeInteger(cents) && cents > 0 && cents <= b.outstanding,
+      "Enter a positive amount within the outstanding balance.",
+    );
+    db.run("insert into receipts values(?,?,?,?)", [
+      code,
+      ref,
+      cents,
+      new Date().toISOString(),
+    ]);
+    audit(
+      ref,
+      cents === b.outstanding ? "Credit confirmed" : "Partial credit",
+      code + " · " + usd(cents),
+    );
+  });
+}
+function scenario(late, billing) {
+  return single(
+    "select round(coalesce((select sum(risk) from cases where kind='SLA breach'),0)*?/100.0)+round(remaining*?/100.0) amount from recovery",
+    [late, billing],
+  );
 }

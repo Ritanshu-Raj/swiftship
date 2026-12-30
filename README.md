@@ -43,7 +43,15 @@ A fixed clock makes the same shipment reproducible in an interview. The seeded g
 
 SQLite runs on the reviewer's machine. This keeps a public demo isolated from other visitors. This release uses a new local storage key for the revised fixtures. Older demo actions stay in the previous key. If the saved database cannot be read, the app shows a warning and starts with clean data. The next saved action replaces the unreadable copy.
 
-Before a real rollout, agree on credit rules with Finance, ingest authenticated feeds into shared storage, add role-based approvals and persist immutable credit receipts. The current workflow records full credits only.
+Before a real rollout, agree on credit rules with Finance, ingest authenticated feeds into shared storage, add role-based approvals and persist immutable credit receipts. Each partial or full credit has a unique reference and a fixed amount. Browser storage can still be edited or cleared by the user.
+
+## Action desk
+
+Open Action desk to compare the workload for Finance, Dispatch, Customer Care and Data Operations. Try the two sliders. At November volumes, preventing 20% of SLA costs and collecting 75% of outstanding charges gives a $4,828.51 scenario before credits. SQL rounds the two components separately. The first component is an avoided future cost and the second is a potential one-time collection. Do not report this sum as recurring savings.
+
+The outage drill uses saved tracking data. Choose a carrier, simulate an interruption and follow the dispatch checklist. Restore to replay the original valid scans. The existing IDs should all be skipped. The drill writes to Audit log.
+
+Three synthetic refund requests in schema.js cover an eligible claim, a request above the allowance and an unknown order. They are compared against the current order and SLA views. The requested amounts never increase gross exposure. No real refund is issued.
 
 ## Run locally
 
@@ -82,8 +90,15 @@ For live debugging, trace a failing row from seed.js through normalize and inser
 
 Open Quick tour to jump straight to a late delivery, duplicate bill or stalled shipment. Click a chart to narrow the queue. Search by invoice or order, then open a row to compare the contract, dated scans and invoices. Source JSON stays available under each panel. Search narrows the table and its CSV only. The KPI cards use the dropdown filters.
 
-For a billing example, search COPY-68. Compare both invoices, approve the dispute and open Recovery. Approval alone leaves outstanding exposure unchanged. Reopen the case, enter a sample credit reference and confirm full credit only to simulate a posted credit. Recovery counts the full flagged amount once per approved bill. Partial credits and real banking integrations are outside this demo. Notes and team assignments appear in case history. Reset before a fresh presentation.
+For a billing example, search COPY-68. Compare both invoices, approve the dispute and open Recovery. Approval alone leaves outstanding exposure unchanged. Reopen the case, enter a sample credit reference and record $100 of the $540 charge. The remaining balance should be $440. Try the same reference again to verify duplicate protection. Notes and team assignments appear in case history. Reset before a fresh presentation.
 
 Recovery also compares carrier performance. Briefing supports printing and email downloads. Use CSV exports from Overview, Recovery, Audit log or Quarantine. All exports reflect local demo data. No automated messages, external tracking requests or AI services run.
 
-The browser test covers search, CSV download, the three tour shortcuts, credit validation, persisted activity and the five views at widths from 360 to 1440 pixels.
+The browser test covers search, CSV download, the three tour shortcuts, credit validation, persisted activity and all six views at widths from 360 to 1440 pixels.
+
+
+### Regression checks
+
+Use Node 24 and Chrome for the default browser test. Set CHANNEL to msedge for Edge or firefox for Playwright Firefox. Install the latter with npx playwright install firefox. Tests use a temporary browser profile. The local storage version changed with the credit ledger. Previous local demo history stays separate.
+
+Key regression: a $245 confirmed credit must remain $245 if replaying an earlier bill changes the flagged amount to $450. The $205 difference remains outstanding. The SQL suite also checks reordered JSON keys, replayed corrections, partial receipts, repeated references and contradictory delivery scans.

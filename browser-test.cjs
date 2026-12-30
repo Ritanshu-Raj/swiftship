@@ -1,7 +1,11 @@
 ﻿const { chromium } = require("playwright"),
   assert = require("node:assert/strict");
 async function run() {
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const channel = process.env.CHANNEL || "chrome";
+  const browser =
+    channel === "firefox"
+      ? await require("playwright").firefox.launch()
+      : await chromium.launch({ channel, headless: true });
   try {
     const p = await browser.newPage({ viewport: { width: 1360, height: 900 } });
     const errors = [];
@@ -9,7 +13,7 @@ async function run() {
       console.log(e);
       errors.push(e.message);
     });
-    p.setDefaultTimeout(5000);
+    p.setDefaultTimeout(9000);
     const click = (t) => p.getByText(t, { exact: false }).first().click();
     await p.goto(require("url").pathToFileURL(__dirname + "/index.html").href);
     await p.waitForSelector("tbody tr");
@@ -41,11 +45,11 @@ async function run() {
     assert.match(await p.locator("#page").innerText(), /Waiting for credit/);
     await click("Overview");
     await p.locator("tbody button").first().click();
-    await click("Confirm full credit");
+    await click("Record credit");
     assert.match(await p.locator(".error").innerText(), /reference/);
     await p.locator("#notes").fill("TEST-CREDIT");
     p.once("dialog", (d) => d.accept());
-    await click("Confirm full credit");
+    await click("Record credit");
     await click("Recovery");
     assert.equal(await p.locator(".metric").nth(2).innerText(), "$540.00");
     await click("Overview");
@@ -88,6 +92,17 @@ async function run() {
     p.on("dialog", (d) => d.accept());
     await click("Reset demo");
     assert.equal(await p.locator("tbody tr").count(), 48);
+    await click("Action desk");
+    await p.evaluate(() => window.scrollTo(0, 0));
+    assert.equal(await p.locator("#forecast").innerText(), "$4,828.51");
+    if (process.env.DESK)
+      await p.screenshot({ path: process.env.DESK, fullPage: false });
+    await p.locator("#prevent").press("Home");
+    assert.equal(await p.locator("#forecast").innerText(), "$3,188.25");
+    await click("Simulate interruption");
+    await click("Restore and replay");
+    await p.getByText(/Replay complete/).waitFor();
+    await click("Overview");
     await p.setViewportSize({ width: 390, height: 844 });
     assert.ok(
       await p.evaluate(() => document.documentElement.scrollWidth <= 390),
@@ -95,6 +110,7 @@ async function run() {
     for (const width of [360, 390, 768, 1024, 1440]) {
       await p.setViewportSize({ width, height: 844 });
       for (const tab of [
+        "Action desk",
         "Recovery",
         "Quarantine",
         "Briefing & emails",
@@ -114,7 +130,7 @@ async function run() {
     await p.locator(".bar").first().click();
     assert.equal(await p.locator("tbody tr").count(), 21);
     await p.evaluate(() =>
-      localStorage.setItem("swiftship-nov-v2", "invalid!"),
+      localStorage.setItem("swiftship-nov-v3", "invalid!"),
     );
     await p.reload();
     await p.getByText(/Saved data could not/).waitFor();
