@@ -175,10 +175,11 @@ function loadBatch(batch) {
         insert(source, r) ? added++ : duplicates++;
       } catch (e) {
         if (!(e instanceof ValidationError)) throw e;
-        db.run("insert or ignore into quarantine values(?,?,?)", [
+        db.run("insert or ignore into quarantine(source,raw,reason,first_seen) values(?,?,?,?)", [
           source,
           JSON.stringify(r),
           e.message,
+          new Date().toISOString(),
         ]);
         held++;
       }
@@ -186,6 +187,12 @@ function loadBatch(batch) {
   return { added, duplicates, held };
 }
 function audit(ref, action, detail = "") {
+  if (action === "Approve Dispute") {
+    const b = single(`select b.*,o.rate from balances b join orders o on o.id=b.oid where ref=?`, [ref]);
+    check(b.outstanding > 0 && !b.approved, "Review the current invoice before approving.");
+    detail = [detail, b.item, b.reason, "Exposure " + usd(b.risk),
+      "Contract " + usd(b.rate), "Outstanding " + usd(b.outstanding)].filter(Boolean).join(" · ");
+  }
   db.run("insert into audit values(?,?,?,?)", [
     ref,
     action,

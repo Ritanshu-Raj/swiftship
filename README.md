@@ -25,7 +25,9 @@ The $18,000 figure in the scenario is an estimate that includes spreadsheet work
 1. Open Quick tour and select SS-1070. The $507 bill matches the contract. The $900 exposure comes from late delivery on a $9,000 Enterprise order.
 2. Compare INV-68 with COPY-68. Approve a dispute, reopen the case and enter a sample reference for a $100 receipt. Recovery shows $440 left on that $540 charge. The historical gross exposure stays unchanged.
 3. Simulate dirty feed. In Quarantine, edit the newest malformed bill. Try replaying unchanged, then enter 220 USD for this exercise. Check Audit log and refresh. The corrected bill is a second charge, so outstanding billing rises by $220.
-4. In Action desk, run a carrier drill and restore the saved scans. Reset demo when done. Reset only clears this browser's demo.
+4. In Quarantine → Batch checks, use Re-run November sample. On an untouched database expect 0 added, 418 skipped and 3 rejected. The three held records keep their first-seen times.
+5. Each dirty feed sends seven records including a scan and bill for WAIT-n. Five load, one repeats and one is rejected. Filter Overview by Orphan or conflict, then use Quarantine → Receive delayed ERP orders. The matching WAIT records clear automatically. The original SS-9000 remains unmatched. The video shows the older five-record simulation.
+6. In Action desk, run a carrier drill and restore the saved scans. Reset demo when done. Reset only clears this browser's demo.
 
 ![November overview](dashboard.png)
 
@@ -55,13 +57,25 @@ seed.js creates the feeds in data/. engine.js validates fields, normalises dates
 
 Briefing includes three prewritten AI-assisted explanations, checked against baseline.js. Different evidence uses a database template. When an on-device model is already available, it can choose between two follow-up requests for that exception. Other responses are rejected. The model never supplies dates, IDs or amounts. The on-device option needs no external API. Unsupported browsers retain the source evidence.
 
+## Approval safeguards
+
+An approval records the invoice, first bill, contract rate, reason, gross amount and timestamp. Importing an earlier first invoice withdraws the previous authority and writes an Evidence changed entry. Review required means Finance must inspect the new evidence and approve again before posting further credits. Existing receipts stay in the ledger. Older databases retain their history but any open approvals without this evidence require review. First-seen dates for older quarantine records remain unknown.
+
+To reproduce, start fresh and approve INV-1 on SS-1001. Record a $4 credit with a unique reference. Import this billing JSON array.
+
+```json
+[{"id":"EARLY","order":"SS-1001","amount":"205","time":"2026-11-01T00:00:00Z"}]
+```
+
+INV-1 becomes a $209 second bill. The $4 receipt remains, $205 is outstanding and Record credit stays hidden until reapproval.
+
 ## Optional cloud backup
 
-The public demo runs locally without signing in. For a private transfer, the operator opens Cloud backup on the HTTPS deployment, enters the sync password and chooses Save to cloud. On a second browser choose Restore from cloud first. Saving replaces the one stored snapshot. Restoring replaces all local rows, credits and audit entries. Export any work you need before restoring. No automatic merging, live collaboration or revision archive. Reset demo only clears local data.
+The public demo runs locally without signing in. For a private transfer, the operator opens Cloud backup above the dashboard KPIs on the HTTPS deployment, enters the sync password and chooses Save to cloud. On a second browser choose Restore from cloud first. Saving replaces the one stored snapshot. Restoring replaces all local rows, credits and audit entries. Export any work you need before restoring. No automatic merging, live collaboration or revision archive. Reset demo only clears local data.
 
 Configure SUPABASE_URL, SUPABASE_SECRET_KEY (server secret starting with sb_secret_) and SWIFTSHIP_SYNC_PASSWORD (random, at least 24 characters) on Vercel Production and redeploy. Never enter the database password or Supabase secret in the dashboard. Use only the sync password there. The server reads and writes a single row in public.swiftship_workspaces using the Supabase REST API. See workspace.sql for the one-time table setup. The browser sends a base64 SQLite snapshot, limited to 3 million characters. The server checks the previous version on update. A conflict requires reviewing local changes before restoring. Only share access with a trusted operator. This shared password and per-instance throttling are for synthetic demos only.
 
-Run node cloud-test.cjs for the handler tests. Browser tests exercise save, restore, stale writes and invalid snapshots with simulated Supabase responses. Verify real connectivity on the deployed site before relying on backup. The walkthrough predates this optional feature.
+Run node cloud-test.cjs for the handler tests. The integration-test.cjs browser suite exercises save, restore, stale writes and invalid snapshots with simulated Supabase responses. Verify real connectivity on the deployed site before relying on backup. The walkthrough predates this optional feature.
 
 ## Optional Gemini triage
 
@@ -69,7 +83,7 @@ Open Briefing & emails or an individual case. Select **Prioritise checks with Ge
 
 On Vercel, set GEMINI_API_KEY in Production and deploy the entire project, including api/diagnose.js and baseline.js at their original paths. Keep the key out of Git. The function uses Gemini 3.1 Flash-Lite. No key is needed by visitors. On file URLs, missing credentials, timeouts or rejected output, the database summary stays visible. On success look for “Gemini suggestions for SS-1070”. The walkthrough predates this option.
 
-Requests consume the project owner’s provider quota. The public endpoint allows only fixed categories, caches successful plans for one hour and limits upstream attempts to 12 per minute per warm function instance. This is not a global spending limit. Check provider quotas before public use. Run `node gemini-test.cjs` for simulated provider tests. The browser suite also checks simulated success and rejection. A live provider call requires deployment.
+Requests consume the project owner’s provider quota. The public endpoint allows only fixed categories, caches successful plans for one hour and limits upstream attempts to 12 per minute per warm function instance. This is not a global spending limit. Check provider quotas before public use. Run `node gemini-test.cjs` for simulated provider tests. The integration-test.cjs browser suite checks valid and rejected plans with simulated responses. A live provider call requires deployment.
 
 ## Run and deploy
 
@@ -77,7 +91,22 @@ Open index.html directly for a quick demo. For consistent browser storage, serve
 
 ## Tests
 
-With Node 24 run `node import-test.cjs`, `node verify.cjs` and `node diagnosis-test.cjs`. The verify command regenerates the synthetic exports and report. For browser tests install Chrome and run `npm install --no-save playwright@1.66.1` then `node browser-test.cjs`. Set CHANNEL to msedge or firefox for other browsers. Install Playwright Firefox first with `npx playwright install firefox`.
+Use Node 24. The verification script regenerates the sample JSON and reconciliation report. Browser suites use Playwright and a local HTTPS fixture intercepted inside the browser. No public service is contacted. Use a Playwright Chromium installation or set CHROMIUM to a local executable path.
+
+```sh
+node verify.cjs
+node import-test.cjs
+node diagnosis-test.cjs
+node cloud-test.cjs
+node gemini-test.cjs
+npm install --no-save playwright
+npx playwright install chromium
+CHANNEL=chromium node browser-test.cjs
+node frontend-test.cjs
+node integration-test.cjs
+```
+
+See [release checks](FRONTEND_REVIEW.md) for coverage and separate live checks.
 
 ## Assignment evidence
 
@@ -95,7 +124,6 @@ With Node 24 run `node import-test.cjs`, `node verify.cjs` and `node diagnosis-t
 - SLA amounts round half-up to cents. Bare amounts are USD. A bill may include type=charge. Explicit adjustments and credits are held for Finance review. Do not relabel them as charges. Use Recovery for verified credits. Without a transaction type or service reference, a second invoice is a suspected duplicate.
 - The queue marks open delivery gaps for immediate tracing and other balances of $500 or more as high priority. This is a review threshold. Assign a team and save a note to retain ownership. Billing closes at zero balance and can reopen if an earlier invoice changes the charge order.
 - The drill withholds up to 12 recent scans inside a SQL savepoint. It compares counts and gross exposure, retries the batch and rolls back exercise data. Audit results persist. Avoid changing the underlying batch between drill steps.
-- Verified locally with Node 24. All three data suites passed. The browser suite passed in Chrome, Edge and Firefox at widths from 360 to 1440 px. Model acceptance and rejection used test doubles. No installed model or external carrier was required.
 
 ## Limits
 

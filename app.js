@@ -51,7 +51,7 @@ function fresh() {
   db?.close();
   db = new SQL.Database();
   db.run(schema);
-  db.run("pragma user_version=1");
+  db.run("pragma user_version=2");
   transaction(() => loadBatch(seed()));
 }
 function resetDemo() {
@@ -88,8 +88,35 @@ function simulate() {
     result.duplicates +
     " duplicate skipped, " +
     result.held +
-    " quarantined.";
+    " quarantined. Review WAIT-" + n + " in Quarantine to simulate the delayed ERP order.";
   save();
+}
+function retrySample() {
+  const counts = transaction(() => {
+    const result = loadBatch(seed());
+    audit("November sample", "Retried", JSON.stringify(result));
+    return result;
+  });
+  if (!save()) return;
+  show("Quarantine");
+  notice.textContent = counts.added + " added · " + counts.duplicates +
+    " skipped · " + counts.held + " rejected · " + held.length + " currently held";
+}
+function simulateArrival() {
+  const waiting = rows(`select distinct c.oid from cases c join audit a
+    on a.ref='TEST-'||substr(c.oid,6) and a.action='Simulated'
+    where c.reason='Unmatched invoice' and c.item='WAIT-BILL-'||substr(c.oid,6)
+    and c.oid glob 'WAIT-[0-9]*'`);
+  if (!waiting.length) return;
+  const result = transaction(() => {
+    const orders = waiting.map(({oid}) => ({...seed().orders[0], id:oid}));
+    const counts = loadBatch({orders});
+    audit("Delayed ERP", "Matched", orders.map(o => o.id).join(", "));
+    return counts;
+  });
+  if (!save()) return;
+  clearFilters();
+  notice.textContent = result.added + " delayed ERP orders received. Check Audit log and the updated exposure.";
 }
 function auditDetail(a) {
   if (a.action === "Imported") return esc(importSummary(JSON.parse(a.detail)));
@@ -154,7 +181,7 @@ function show(name) {
       (held
         .map(
           (q, i) =>
-            `<article><div class="row"><h2>${esc(JSON.parse(q.raw).id || "Missing ID")} · ${esc(q.reason)}</h2><button onclick="edit(${i})">Edit & replay</button></div><details><summary>Original ${q.source} record</summary><pre>${esc(JSON.stringify(JSON.parse(q.raw), null, 2))}</pre></details></article>`,
+            `<article><div class="row"><h2>${esc(JSON.parse(q.raw).id || "Missing ID")} · ${esc(q.reason)}</h2><button onclick="edit(${i})">Edit & replay</button></div><small>First held · ${q.first_seen ? readable(q.first_seen) : "Unknown (older record)"}</small><details><summary>Original ${q.source} record</summary><pre>${esc(JSON.stringify(JSON.parse(q.raw), null, 2))}</pre></details></article>`,
         )
         .join("") || "All caught up. No records need correction.");
   if (name === "Audit")
@@ -578,6 +605,7 @@ function inspectCase(i) {
  <div class="grid">${panel("Order", order.raw ? [order] : [], erp)}${panel("Tracking · UTC", scans, timeline)}${panel("Billing", bills, invoices)}</div>
  <p class="analysis">${esc(diagnosis(c).summary)}</p><button onclick="tryLocal(this,'${c.ref}')">Suggest a follow-up on device</button> <button onclick="askGemini(this,'${c.ref}')" title="Sends issue category and evidence availability only">Prioritise checks with Gemini</button><p class="plan" role="status"></p>
 <div class="row"><input id="owner" aria-label="Assigned team" placeholder="Assigned team" maxlength="60"><input id="notes" aria-label="Case notes" placeholder="Notes or credit reference" maxlength="180"></div>
+  ${c.state === "Review required" ? "<p role='alert'>Approval needs review. Compare the current evidence with the prior approval below. Existing credits are retained.</p>" : ""}
   ${balance.outstanding > 0 ? "<p>Billing closes when the balance reaches zero.</p>" : ""}
   ${balance.paid ? "<p>Posted credits: " + usd(balance.paid) + " · Remaining: " + usd(balance.outstanding) + "</p>" : ""}
  <div class="row controls">${actions
@@ -592,7 +620,7 @@ function inspectCase(i) {
        : `<button onclick="act(${i},${j})">${a}</button>`,
    )
    .join("")}
- ${c.kind === "Billing overcharge" && !credited && history.some((a) => a.action === "Approve Dispute") ? `<label>Credit in USD · ${usd(balance.outstanding)} left <input id="credit" type="number" min="0.01" step="0.01" value="${(balance.outstanding / 100).toFixed(2)}"></label><button class="primary" onclick="act(${i},4)">Record credit</button>` : ""}</div>
+ ${c.kind === "Billing overcharge" && !credited && balance.approved ? `<label>Credit in USD · ${usd(balance.outstanding)} left <input id="credit" type="number" min="0.01" step="0.01" value="${(balance.outstanding / 100).toFixed(2)}"></label><button class="primary" onclick="act(${i},4)">Record credit</button>` : ""}</div>
  <div class="error" role="alert"></div>
  ${history.map((a) => "<p>" + esc(a.action) + " · " + a.at + "<br>" + esc(a.detail) + "</p>").join("")}`;
   $("#owner").value = c.owner || "";
@@ -666,6 +694,10 @@ function extras(name) {
     $("#exportRows").onclick = () => csv(name, data);
   }
   if (name === "Quarantine") {
+    const waiting = rows("select oid from cases where reason='Unmatched invoice' and item like 'WAIT-BILL-%'");
+    page.insertAdjacentHTML("beforeend", '<article><h2>Batch checks</h2><button onclick="retrySample()">Re-run November sample</button>' +
+      (waiting.length ? '<p>Valid unmatched records stay in reconciliation. Simulated orders awaiting ERP · ' +
+        esc(waiting.map(r => r.oid).join(", ")) + '</p><button onclick="simulateArrival()">Receive delayed ERP orders</button>' : "") + '</article>');
     const feed = seed(),
       summary = Object.entries(feed).map(
         ([source, list]) =>
@@ -767,7 +799,7 @@ function briefing() {
       .join("") +
     "</div>";
 }
-initSqlJs()
+Promise.resolve().then(() => initSqlJs())
   .then((lib) => {
     SQL = lib;
     let data;
@@ -795,8 +827,9 @@ initSqlJs()
       }
     } else fresh();
     show(view);
+    workspaceReady();
     if (recovered)
       notice.textContent =
         "Saved data could not be read. Showing the original batch. Reset the demo to replace the damaged copy. Edits are blocked until then.";
   })
-  .catch((e) => (page.textContent = e.message));
+  .catch(workspaceFailure);

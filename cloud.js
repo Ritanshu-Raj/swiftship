@@ -88,10 +88,12 @@ function openCloud() {
           db = candidate;
           check(
             single("pragma quick_check").quick_check === "ok" &&
-              single("pragma user_version").user_version === 1,
+              [1, 2].includes(single("pragma user_version").user_version),
             "Incompatible database.",
           );
+          upgradeViews();
           for (const table of [
+            "approvals",
             "orders",
             "events",
             "bills",
@@ -105,6 +107,7 @@ function openCloud() {
             "assignments",
           ])
             rows("select * from " + table + " limit 1");
+          data.snapshot = snapshotText();
           localStorage.setItem(key, data.snapshot);
           persisted = data.snapshot;
         } catch {

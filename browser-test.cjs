@@ -5,7 +5,7 @@ async function run() {
   const browser =
     channel === "firefox"
       ? await require("playwright").firefox.launch()
-      : await chromium.launch({ channel, headless: true });
+      : await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel, headless: true });
   try {
     const p = await browser.newPage({ viewport: { width: 1360, height: 900 } });
     const errors = [];
@@ -15,7 +15,8 @@ async function run() {
     });
     p.setDefaultTimeout(9000);
     const click = (t) => p.getByText(t, { exact: false }).first().click();
-    await p.goto(require("url").pathToFileURL(__dirname + "/workspace.html").href);
+    await require("./fixture.cjs")(p);
+    await p.goto("https://swiftship.test/workspace");
     await p.waitForSelector("tbody tr");
     assert.equal(await p.locator("tbody tr").count(), 48);
     assert.equal(await p.locator(".hero b").innerText(), "$13,058.30");

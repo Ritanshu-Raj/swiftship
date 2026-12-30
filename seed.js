@@ -127,8 +127,11 @@ function dirty(n) {
       order: id,
       status: "InTransit",
       time: "2026-11-20T10:00:00Z",
-    })),
+    })).concat({ id: "WAIT-SCAN-" + n, order: "WAIT-" + n,
+      status: "Delivered", time: "2026-11-12T10:00:00Z" }),
     bills: [
+      { id: "WAIT-BILL-" + n, order: "WAIT-" + n,
+        amount: rest.rate, time: "2026-11-13T10:00:00Z" },
       {
         id: "B-" + n,
         order: id,

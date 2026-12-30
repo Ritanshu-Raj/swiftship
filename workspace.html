@@ -65,7 +65,7 @@
       <div class="wrap">
         <p class="localnote">
           Synthetic November data · Saved in this browser only. Use one tab at a
-          time.
+          time. <button onclick="openCloud()">Cloud backup</button>
         </p>
         <div id="notice" role="status"></div>
         <div id="page">Opening SQLite…</div>
@@ -80,6 +80,23 @@
       <button class="close" onclick="this.parentNode.close()">Close ×</button>
       <section id="detail"></section>
     </dialog>
+    <script>
+      const controls = document.querySelectorAll("header, aside, footer, .localnote");
+      controls.forEach(el => el.inert = true);
+      const startup = setTimeout(workspaceFailure, 15000);
+      function workspaceReady() {
+        clearTimeout(startup);
+        controls.forEach(el => el.inert = false);
+      }
+      function workspaceFailure() {
+        clearTimeout(startup);
+        document.querySelector("#page").innerHTML =
+          '<article role="alert"><h2>Workspace could not open</h2><p>Check your connection and allow the SQLite and dashboard scripts to load. Your saved data has not been reset.</p><button onclick="location.reload()">Retry</button></article>';
+      }
+      window.addEventListener("error", event => {
+        if (event.target instanceof HTMLScriptElement) workspaceFailure();
+      }, true);
+    </script>
     <script src="vendor/sql-wasm-inline.js"></script>
     <script src="seed.js"></script>
     <script src="schema.js"></script>
@@ -88,6 +105,7 @@
     <script src="baseline.js"></script>
     <script src="diagnosis.js"></script>
     <script src="imports.js"></script>
+    <script src="cloud.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

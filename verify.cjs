@@ -172,7 +172,7 @@ function verify() {
   assert.deepEqual(counts(), before);
   transaction(() => replay(q, { ...JSON.parse(q.raw), carrier: "Atlas" }));
   assert.equal(counts()[3], 2);
-  assert.deepEqual(loadBatch(dirty(1)), { added: 3, duplicates: 1, held: 1 });
+  assert.deepEqual(loadBatch(dirty(1)), { added: 5, duplicates: 1, held: 1 });
   assert.equal(
     single("select carrier from orders where id='TEST-1'").carrier,
     "Beacon",
@@ -273,7 +273,7 @@ function verify() {
     assert.equal(single("select recovered from recovery").recovered, 24500);
     assert.equal(
       single("select state from workflow where ref=?", [ref]).state,
-      "Balance due",
+      "Review required",
     );
     assert.equal(
       single("select gross-remaining-recovered n from recovery").n,
@@ -283,6 +283,12 @@ function verify() {
       single("select outstanding from balances where ref=?", [ref]).outstanding,
       20500,
     );
+    assert.equal(single("select approved from balances where ref=?", [ref]).approved, 0);
+    assert.throws(() => postCredit(ref, "BLOCKED", 100), /Approve/);
+    assert.equal(single("select count(*) n from audit where action='Evidence changed'").n, 1);
+    audit(ref, "Approve Dispute");
+    postCredit(ref, "REVIEWED", 20500);
+    assert.equal(single("select outstanding from balances where ref=?", [ref]).outstanding, 0);
     insert("events", {
       id: "LATE-SCAN",
       order: "SS-1070",

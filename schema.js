@@ -2,7 +2,7 @@
 create table orders(id text primary key,carrier,tier,due,rate,value,state,raw);
 create table events(id text primary key,oid,status,time,raw);
 create table bills(id text primary key,oid,time,amount,raw);
-create table quarantine(source,raw,reason,primary key(source,raw));
+create table quarantine(source,raw,reason,first_seen text,primary key(source,raw));
 create table audit(ref,action,at,detail);
 create index event_order on events(oid,time,id);
 create index invoice_order on bills(oid,time,id);
@@ -13,6 +13,9 @@ create index receipt_case on receipts(ref);
 create table claims(id text primary key,oid,requested);
 insert into claims values ('CL-71','SS-1070',90000),('CL-72','SS-1060',85000),('CL-73','SS-9000',17500);
 create table if not exists assignments(ref text primary key, owner text);
+create table if not exists approvals(
+ ref text primary key, oid text, invoice text, risk integer, reason text,
+ rate integer, first_bill text, approved_at text);
 create view timeline as select *,row_number() over(partition by oid order by time desc,id desc) pos,
 min(case when status='Delivered' then time end) over(partition by oid) delivered from events;
 create view ledger as select *,row_number() over(partition by oid order by time,id) seq from bills;
@@ -46,14 +49,38 @@ create view cases as select p.*,coalesce(carrier,'Unknown') carrier,coalesce(tie
 kind||':'||case when reason='Unmatched scan' or (kind='Orphan or conflict' and reason not in ('Unmatched invoice','No tracking records')) then 'scan:' else '' end||item ref from problems p left join orders o on oid=o.id;
 create view balances as select *, max(0,risk-paid) outstanding from (
 select c.*,coalesce((select sum(cents) from receipts where ref=c.ref),0) paid,
-exists(select 1 from audit a where a.ref=c.ref and action='Approve Dispute') approved
+exists(select 1 from approvals a join orders o on o.id=a.oid
+ where a.ref=c.ref and a.invoice=c.item and a.risk=c.risk and a.reason=c.reason
+ and a.rate=o.rate and a.first_bill=(select id from bills where oid=c.oid order by time,id limit 1)) approved
 from cases c where kind='Billing overcharge');
 create view workflow as select c.*,a.owner,b.outstanding,
 case when b.outstanding=0 then 'Credit confirmed'
+when b.outstanding>0 and not b.approved and exists(
+ select 1 from audit a where a.ref=c.ref and a.action='Approve Dispute') then 'Review required'
 when b.outstanding>0 and last.action in ('Credit confirmed','Mark Resolved') then 'Balance due'
 else coalesce(last.action,'Open') end state
 from cases c left join assignments a using(ref) left join balances b using(ref)
 left join audit last on last.rowid=(select max(rowid) from audit where ref=c.ref and action!='Save note');
+-- Keep the durable audit history separate from current authority to post credits.
+create trigger approve_invoice after insert on audit when new.action='Approve Dispute'
+begin
+ insert or replace into approvals
+ select c.ref,c.oid,c.item,c.risk,c.reason,o.rate,
+ (select id from bills where oid=c.oid order by time,id limit 1),new.at
+ from cases c join orders o on o.id=c.oid
+ where c.ref=new.ref and c.kind='Billing overcharge';
+end;
+create trigger review_invoice after insert on bills
+when exists(select 1 from approvals where oid=new.oid)
+begin
+ insert into audit
+ select ref,'Evidence changed',strftime('%Y-%m-%dT%H:%M:%fZ','now'),
+ 'New first invoice '||new.id||'. Previous approval withdrawn. Review before posting further credits.'
+ from approvals where oid=new.oid and first_bill<>new.id
+ and new.id=(select id from bills where oid=new.oid order by time,id limit 1);
+ delete from approvals where oid=new.oid and first_bill<>new.id
+ and new.id=(select id from bills where oid=new.oid order by time,id limit 1);
+end;
 create view recovery as select coalesce(sum(risk),0) gross,coalesce(sum(outstanding),0) remaining,
 coalesce(sum(outstanding) filter(where approved),0) pending,
 coalesce((select sum(cents) from receipts),0) recovered,
@@ -65,8 +92,13 @@ from claims q left join orders o on o.id=q.oid left join cases c on q.oid=c.oid 
 `;
 
 function upgradeViews() {
-  if (single("pragma user_version").user_version === 1) return;
+  const version = single("pragma user_version").user_version;
+  if (version === 2) return;
+  check(version === 0 || version === 1, "Unsupported database version");
   transaction(() => {
+    db.run("drop trigger if exists approve_invoice; drop trigger if exists review_invoice");
+    if (!rows("pragma table_info(quarantine)").some(c => c.name === "first_seen"))
+      db.run("alter table quarantine add column first_seen text");
     // Preserve legacy scan actions when the old reference was unambiguous.
     db.run(
       "update audit set ref='Orphan or conflict:scan:'||substr(ref,length('Orphan or conflict:')+1) where ref in (select ref from cases where kind='Orphan or conflict' and reason!='Unmatched invoice' and ref not like 'Orphan or conflict:scan:%' and ref not like 'Orphan or conflict:missing:%' group by ref having count(*)=1) and ref not in (select ref from cases where reason='Unmatched invoice')",
@@ -86,6 +118,6 @@ function upgradeViews() {
     db.run(
       schema.slice(schema.indexOf("create table if not exists assignments")),
     );
-    db.run("pragma user_version=1");
+    db.run("pragma user_version=2");
   });
 }
