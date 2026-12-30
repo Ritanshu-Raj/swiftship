@@ -110,3 +110,67 @@ async function tryLocal(button, id) {
   button.disabled = false;
   button.textContent = "Suggest a follow-up on device";
 }
+
+function triageFacts(c) {
+  const e = evidence(c);
+  const issue =
+    {
+      "Delivered late": "late",
+      "Still open past deadline": "overdue",
+      "No scan for over 48 hours": "silent",
+      "Second bill for one shipment": "duplicate",
+      "Cancelled shipment": "cancelled",
+      "Above contract": "rate",
+      "No tracking records": "missing",
+      "Unmatched scan": "missing",
+      "Unmatched invoice": "missing",
+    }[c.reason] || "conflict";
+  return {
+    issue,
+    scans: e.scans.length > 0,
+    invoice: !!e.bill,
+    delivered: !!e.delivered,
+  };
+}
+async function askGemini(button, ref) {
+  const output = button.parentElement.querySelector(".plan");
+  const current = () => single("select * from cases where ref=?", [ref]);
+  const c = current(),
+    facts = triageFacts(c);
+  const snapshot = evidence(c).note;
+  button.disabled = true;
+  output.textContent = "Checking which evidence to request first…";
+  try {
+    if (location.protocol === "file:") {
+      output.textContent =
+        "Gemini needs the deployed site. The local diagnosis remains available.";
+      return;
+    }
+    const response = await fetch("/api/diagnose", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(facts),
+      signal: AbortSignal.timeout(10500),
+    });
+    if (!response.ok) throw Error();
+    const { issue, plan } = await response.json();
+    if (
+      issue !== facts.issue ||
+      !validPlan(issue, plan) ||
+      evidence(current()).note !== snapshot
+    )
+      throw Error();
+    output.textContent =
+      "Gemini suggestions for " +
+      c.oid +
+      " · First: " +
+      checksByIssue[issue][plan[0]] +
+      " Then: " +
+      checksByIssue[issue][plan[1]];
+  } catch {
+    output.textContent =
+      "Gemini unavailable or response rejected. Use the local diagnosis above.";
+  } finally {
+    button.disabled = false;
+  }
+}

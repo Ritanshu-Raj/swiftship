@@ -114,6 +114,7 @@ function canonical(value) {
   );
 }
 function insert(source, r) {
+  if (source === "credits") return importCredit(r);
   check(["orders", "events", "bills"].includes(source), "Unknown feed");
   const values = normalize(source, r),
     raw = JSON.stringify(r);
@@ -142,7 +143,8 @@ function insert(source, r) {
 function loadBatch(batch) {
   for (const [k, list] of Object.entries(batch))
     check(
-      ["orders", "events", "bills"].includes(k) && Array.isArray(list),
+      ["orders", "events", "bills", "credits"].includes(k) &&
+        Array.isArray(list),
       "Invalid feed or batch",
     );
   let added = 0,
@@ -158,6 +160,16 @@ function loadBatch(batch) {
           ]).ok
         ) {
           duplicates++;
+          continue;
+        }
+        if (
+          source === "credits" &&
+          single(
+            "select 1 ok from quarantine where source='credits' and raw=?",
+            [JSON.stringify(r)],
+          ).ok
+        ) {
+          held++;
           continue;
         }
         insert(source, r) ? added++ : duplicates++;
@@ -311,33 +323,69 @@ SwiftShip Operations`;
 }
 
 function postCredit(ref, code, cents) {
-  return transaction(() => {
-    const b = single("select * from balances where ref=?", [ref]);
-    check(b.approved, "Approve the dispute first.");
+  return transaction(() => writeReceipt(ref, code, cents));
+}
+// Caller owns the transaction so preview, batch imports and replay can roll back.
+function importCredit(r) {
+  check(
+    typeof r.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(r.id),
+    "Use a unique credit reference (letters, digits, hyphen or underscore).",
+  );
+  check(
+    typeof r.invoice === "string" && /^[A-Za-z0-9-]{1,48}$/.test(r.invoice),
+    "Enter the exact invoice ID.",
+  );
+  check(
+    !/EUR/i.test(String(r.amount)),
+    "Credit ledger requires USD. Verify the settled USD amount.",
+  );
+  const cents = money(r.amount),
+    ref = "Billing overcharge:" + r.invoice;
+  const prior = single("select * from receipts where code=?", [r.id]);
+  if (prior.code) {
     check(
-      /^[A-Za-z0-9_-]{1,64}$/.test(code),
-      "Enter the credit reference first. Use letters, digits, hyphens or underscores.",
+      prior.ref === ref && prior.cents === cents,
+      "Credit reference already used with another amount or invoice. Verify the ledger.",
     );
-    check(
-      !single("select code from receipts where code=?", [code]).code,
-      "This credit reference has already been posted.",
-    );
-    check(
-      Number.isSafeInteger(cents) && cents > 0 && cents <= b.outstanding,
-      "Enter a positive amount within the outstanding balance.",
-    );
-    db.run("insert into receipts values(?,?,?,?)", [
-      code,
-      ref,
-      cents,
-      new Date().toISOString(),
-    ]);
-    audit(
-      ref,
-      cents === b.outstanding ? "Credit confirmed" : "Partial credit",
-      code + " · " + usd(cents),
-    );
-  });
+    return false;
+  }
+  check(
+    single("select id from bills where id=?", [r.invoice]).id,
+    "Invoice not found. Check the ID or import the invoice first.",
+  );
+  check(
+    single("select ref from balances where ref=?", [ref]).ref,
+    "No billing exception on this invoice. Ask Finance to check the match.",
+  );
+  writeReceipt(ref, r.id, cents, true);
+  return true;
+}
+function writeReceipt(ref, code, cents, imported = false) {
+  const b = single("select * from balances where ref=?", [ref]);
+  check(b.approved, "Approve the dispute first.");
+  check(
+    /^[A-Za-z0-9_-]{1,64}$/.test(code),
+    "Enter the credit reference first. Use letters, digits, hyphens or underscores.",
+  );
+  check(
+    !single("select code from receipts where code=?", [code]).code,
+    "This credit reference has already been posted.",
+  );
+  check(
+    Number.isSafeInteger(cents) && cents > 0 && cents <= b.outstanding,
+    "Enter a positive amount within the outstanding balance.",
+  );
+  db.run("insert into receipts values(?,?,?,?)", [
+    code,
+    ref,
+    cents,
+    new Date().toISOString(),
+  ]);
+  audit(
+    ref,
+    cents === b.outstanding ? "Credit confirmed" : "Partial credit",
+    code + " · " + usd(cents) + (imported ? " · Credit ledger" : ""),
+  );
 }
 function scenario(late, billing) {
   return single(

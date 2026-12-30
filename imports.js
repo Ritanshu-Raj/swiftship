@@ -1,4 +1,5 @@
 const columns = {
+  credits: ["id", "invoice", "amount"],
   orders: ["id", "carrier", "tier", "due", "rate", "value", "state"],
   events: ["id", "order", "status", "time"],
   bills: ["id", "order", "time", "amount"],
@@ -73,6 +74,7 @@ function parseFeed(source, name, text) {
       orders: ["carrier_name", "customer"],
       events: ["incident"],
       bills: ["type"],
+      credits: [],
     }[source],
   ];
   list.forEach((r, i) => {
@@ -107,11 +109,18 @@ function runImport(source, list, preview) {
   db.run("begin");
   try {
     const before = single("select sum(risk) n from cases").n;
+    const balance = single("select remaining from recovery").remaining;
     const counts = loadBatch({ [source]: list });
     const after = single("select sum(risk) n from cases").n;
     const result = {
       source,
       received: list.length,
+      ...(source === "credits"
+        ? {
+            balance,
+            remaining: single("select remaining from recovery").remaining,
+          }
+        : {}),
       ...counts,
       before,
       after,
@@ -130,6 +139,13 @@ function runImport(source, list, preview) {
 }
 function importSummary(r) {
   return (
+    (r.source === "credits"
+      ? "Outstanding billing: " +
+        usd(r.balance) +
+        " → " +
+        usd(r.remaining) +
+        ". "
+      : "") +
     r.received +
     " received · " +
     r.added +
@@ -151,8 +167,8 @@ function importSummary(r) {
 function openImport() {
   $("#detail").innerHTML =
     `<h2>Import November records</h2><p>Append one feed at a time to this browser’s sample data. Use synthetic files only. Maximum 1,000 rows and 512 KiB per file.</p>
- <div class="fields"><label>Source<select id="feed"><option value="orders">ERP orders</option><option value="events">Tracking scans</option><option value="bills">Invoices</option></select></label><label>CSV or JSON<input id="upload" type="file" accept=".json,.csv"></label></div>
- <p id="format"></p><p>Use November 2026 dates, UTC timestamps and USD or EUR amounts. Carriers: Atlas, Beacon or Cobalt. JSON must contain an array.</p>
+ <div class="fields"><label>Source<select id="feed"><option value="orders">ERP orders</option><option value="events">Tracking scans</option><option value="bills">Invoices</option><option value="credits">Credit ledger</option></select></label><label>CSV or JSON<input id="upload" type="file" accept=".json,.csv"></label></div>
+ <p id="format"></p><p id="feedHelp">Use November 2026 dates, UTC timestamps and USD or EUR amounts. Carriers: Atlas, Beacon or Cobalt. JSON must contain an array.</p>
  <button id="preview">Preview import</button><div role="status" id="result"></div><button hidden id="apply">Confirm import</button><h2 class="gap">Import history</h2><div id="historyList"></div>`;
   const feed = $("#feed"),
     file = $("#upload"),
@@ -180,7 +196,11 @@ function openImport() {
     version++;
     apply.hidden = true;
     result.textContent = "";
+    $("#feedHelp").hidden = feed.value === "credits";
     $("#format").innerHTML =
+      (feed.value === "credits"
+        ? "Approved disputes only. Enter the credit reference, exact invoice ID and positive USD amount. Unmatched rows go to Quarantine. "
+        : "") +
       "Fields: " +
       columns[feed.value].join(", ") +
       ' · <a download href="example-' +

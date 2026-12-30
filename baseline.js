@@ -25,3 +25,60 @@ const followUps = {
     "Request the original carrier record.",
   ],
 };
+
+// Only these non-identifying categories may cross the browser boundary.
+const checksByIssue = {
+  late: [
+    "Compare dispatch time with the promised window.",
+    "Request proof of delivery.",
+    "Check the carrier incident report.",
+  ],
+  overdue: [
+    "Request a current location from dispatch.",
+    "Ask whether delivery scans are delayed.",
+    "Verify the delivery address.",
+  ],
+  silent: [
+    "Check the last physical handoff.",
+    "Verify that the scan feed is running.",
+    "Ask dispatch for an updated ETA.",
+  ],
+  duplicate: [
+    "Compare service references on both invoices.",
+    "Check whether a second service was authorised.",
+    "Ask for the original charge breakdown.",
+  ],
+  cancelled: [
+    "Compare cancellation and dispatch times.",
+    "Check cancellation terms.",
+    "Request evidence of any service performed.",
+  ],
+  rate: [
+    "Compare the invoice with the rate card.",
+    "Verify currency and rounding.",
+    "Request an itemised surcharge breakdown.",
+  ],
+  missing: [
+    "Check the ERP reference.",
+    "Verify the carrier feed is complete.",
+    "Request the original source record.",
+  ],
+  conflict: [
+    "Compare scan times with proof of delivery.",
+    "Verify the event sequence with dispatch.",
+    "Check for a repeated webhook.",
+  ],
+};
+function validPlan(issue, plan) {
+  return (
+    Object.hasOwn(checksByIssue, issue) &&
+    Array.isArray(plan) &&
+    plan.length === 2 &&
+    plan[0] !== plan[1] &&
+    plan.every(
+      (i) => Number.isInteger(i) && i >= 0 && i < checksByIssue[issue].length,
+    )
+  );
+}
+if (typeof module !== "undefined" && module.exports)
+  module.exports = { checksByIssue, validPlan };

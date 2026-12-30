@@ -152,6 +152,46 @@ async function run() {
       assert.ok((await p.locator("#page").innerText()).includes(action));
     await click("Briefing & emails");
     assert.equal(await p.locator(".analysis").count(), 3);
+    await p.getByText("Prioritise checks with Gemini").first().click();
+    assert.match(await p.locator(".plan").first().innerText(), /deployed site/);
+    const web = await browser.newPage();
+    try {
+      await web.route("https://swiftship.test/**", async (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === "/api/diagnose") {
+          const body = route.request().postDataJSON();
+          assert.deepEqual(body, {
+            issue: "late",
+            invoice: true,
+            delivered: true,
+            scans: true,
+          });
+          return route.fulfill({ json: { issue: "late", plan: [2, 1] } });
+        }
+        if (
+          !/^\/[a-z0-9._/-]+$/i.test(path) ||
+          path.includes("..") ||
+          path === "/favicon.ico"
+        )
+          return route.abort();
+        return route.fulfill({ path: require("path").join(__dirname, path) });
+      });
+      await web.goto("https://swiftship.test/index.html");
+      await web.getByText("Briefing & emails").first().click();
+      const ai = web.getByText("Prioritise checks with Gemini").first();
+      await ai.click();
+      await web
+        .getByText(/Gemini suggestions for SS-1070/)
+        .waitFor({ timeout: 5000 });
+      await web.route("**/api/diagnose", (r) =>
+        r.fulfill({ json: { issue: "late", plan: [1, 9] } }),
+      );
+      await ai.click();
+      await web.getByText(/response rejected/).waitFor({ timeout: 5000 });
+    } finally {
+      await web.close();
+    }
+
     await p.locator(".analysis + button").first().click();
     await p.waitForFunction(
       () => !document.querySelector(".analysis + button").disabled,
@@ -259,6 +299,25 @@ async function run() {
       0,
     );
     console.log({ before, after });
+    await click("Reset demo");
+    await click("Quick tour");
+    await click("Compare duplicate");
+    await click("Approve Dispute");
+    await click("Recovery");
+    await click("Import credit ledger");
+    assert.equal(await p.locator("#feed").inputValue(), "credits");
+    await p
+      .locator("#upload")
+      .setInputFiles(require("path").join(__dirname, "example-credits.csv"));
+    await click("Preview import");
+    await p.locator("#apply").waitFor();
+    assert.match(await p.locator("#result").innerText(), /4,151.00/);
+    await click("Confirm import");
+    await p.reload();
+    await click("Recovery");
+    assert.equal(await p.locator(".metric").nth(2).innerText(), "$100.00");
+    assert.equal(await p.locator(".metric").nth(3).innerText(), "$4,151.00");
+    const savedCredits = await figures();
     await p.evaluate(() => {
       Storage.prototype.setItem = () => {
         throw Error("quota");
@@ -266,10 +325,10 @@ async function run() {
     });
     await click("Simulate dirty feed");
     assert.match(await p.locator("#notice").innerText(), /rolled back/);
-    assert.deepEqual(await figures(), after);
+    assert.deepEqual(await figures(), savedCredits);
     await p.reload();
     await p.waitForSelector("tbody tr");
-    assert.deepEqual(await figures(), after);
+    assert.deepEqual(await figures(), savedCredits);
     await p.evaluate(() =>
       localStorage.setItem("swiftship-nov-v4", "another-tab"),
     );

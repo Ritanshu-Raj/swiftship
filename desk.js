@@ -2,7 +2,7 @@ function receipts() {
   const list = rows("select * from receipts order by rowid desc");
   page.insertAdjacentHTML(
     "beforeend",
-    '<h2 class="gap">Credit receipts</h2><article>' +
+    '<h2 class="gap">Credit receipts</h2><button onclick="openCreditLedger()">Import credit ledger</button><article>' +
       (list
         .map(
           (r) =>
@@ -196,4 +196,11 @@ function desk() {
   };
   estimate();
   drill("Beacon");
+}
+
+function openCreditLedger() {
+  openImport();
+  const feed = $("#feed");
+  feed.value = "credits";
+  feed.onchange();
 }

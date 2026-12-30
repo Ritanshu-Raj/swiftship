@@ -178,9 +178,13 @@ function edit(i) {
   const q = held[i],
     record = JSON.parse(q.raw);
   const names = {
-    id: "Record ID",
+    id: q.source === "credits" ? "Credit reference" : "Record ID",
+    invoice: "Invoice ID",
     order: "Order ID",
-    amount: "Invoice amount (USD or EUR)",
+    amount:
+      q.source === "credits"
+        ? "Credit amount (USD)"
+        : "Invoice amount (USD or EUR)",
     time: "Scan or invoice time (UTC)",
     due: "Promised date",
     status: "Shipment status",
@@ -566,7 +570,7 @@ function inspectCase(i) {
     `<h2>${c.oid} / ${c.kind}</h2><h1>${usd(c.risk)} at risk</h1>
  <strong>${esc(c.reason)}</strong> · ${esc(note.split("\n").find((line) => line.startsWith("Carrier report")) ? humanText(note.split("\n").find((line) => line.startsWith("Carrier report"))) : note.split("\n")[1])}<p class="math">${basis(c, order)}</p><p>${next[c.kind]}</p>
  <div class="grid">${panel("Order", order.raw ? [order] : [], erp)}${panel("Tracking · UTC", scans, timeline)}${panel("Billing", bills, invoices)}</div>
- <p class="analysis">${esc(diagnosis(c).summary)}</p><button onclick="tryLocal(this,'${c.ref}')">Suggest a follow-up on device</button>
+ <p class="analysis">${esc(diagnosis(c).summary)}</p><button onclick="tryLocal(this,'${c.ref}')">Suggest a follow-up on device</button> <button onclick="askGemini(this,'${c.ref}')" title="Sends issue category and evidence availability only">Prioritise checks with Gemini</button><p class="plan" role="status"></p>
 <div class="row"><input id="owner" aria-label="Assigned team" placeholder="Assigned team" maxlength="60"><input id="notes" aria-label="Case notes" placeholder="Notes or credit reference" maxlength="180"></div>
   ${balance.outstanding > 0 ? "<p>Billing closes when the balance reaches zero.</p>" : ""}
   ${balance.paid ? "<p>Posted credits: " + usd(balance.paid) + " · Remaining: " + usd(balance.outstanding) + "</p>" : ""}
@@ -743,7 +747,7 @@ function briefing() {
       .map(
         (c) =>
           "<article>" +
-          `<small>${diagnosis(c).valid ? "Reviewed summary · evidence matched" : "Database summary"}</small><p class="analysis">${esc(diagnosis(c).summary)}</p><button onclick="tryLocal(this,'${c.ref}')">Suggest a follow-up on device</button>` +
+          `<small>${diagnosis(c).valid ? "Reviewed summary · evidence matched" : "Database summary"}</small><p class="analysis">${esc(diagnosis(c).summary)}</p><button onclick="tryLocal(this,'${c.ref}')">Suggest a follow-up on device</button> <button onclick="askGemini(this,'${c.ref}')" title="Sends issue category and evidence availability only">Prioritise checks with Gemini</button><p class="plan" role="status"></p>` +
           "<pre>" +
           esc(humanText(evidence(c).note)) +
           "</pre></article>",

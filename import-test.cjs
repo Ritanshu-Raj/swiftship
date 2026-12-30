@@ -166,5 +166,50 @@ function test() {
   assert.equal(single("select count(*) n from bills where id='TEMP'").n, 0);
   upgradeViews();
   assert.ok(single("select count(*) n from workflow").n > 0);
-  console.log("PASS import tests");
+  const credit = parseFeed(
+    "credits",
+    "sample.csv",
+    fs.readFileSync("example-credits.csv", "utf8"),
+  )[0];
+  const submit = (r, preview = false) => runImport("credits", [r], preview);
+  const ref = "Billing overcharge:COPY-68";
+  const balance = () =>
+    single("select outstanding from balances where ref=?", [ref]).outstanding;
+  assert.equal(submit(credit, true).held, 1);
+  audit(ref, "Approve Dispute");
+  const audits = count();
+  const preview = submit(credit, true);
+  assert.equal(preview.balance - preview.remaining, 10000);
+  assert.equal(count(), audits);
+  assert.equal(balance(), 54000);
+  assert.equal(submit(credit).added, 1);
+  assert.equal(balance(), 44000);
+  assert.equal(
+    submit(
+      parseFeed(
+        "credits",
+        "ledger.json",
+        JSON.stringify([{ ...credit, id: "demo-cr-001", amount: 100 }]),
+      )[0],
+    ).duplicates,
+    1,
+  );
+  assert.equal(submit({ ...credit, amount: 101 }).held, 1);
+  for (const amount of ["EUR 20", "0", "440.01", "-5"])
+    assert.equal(submit({ ...credit, id: "TEST", amount }).held, 1);
+  const unmatched = { id: "OTHER", invoice: "UNKNOWN", amount: "440" };
+  assert.equal(submit(unmatched).held, 1);
+  const held = single(
+    "select * from quarantine where source='credits' and raw like '%UNKNOWN%'",
+  );
+  transaction(() => replay(held, { ...unmatched, invoice: credit.invoice }));
+  assert.equal(balance(), 0);
+  assert.equal(submit(unmatched).duplicates, 1);
+  assert.equal(single("select recovered from recovery").recovered, 54000);
+  assert.equal(
+    single("select count(*) n from audit where detail like '%Credit ledger%'")
+      .n,
+    2,
+  );
+  console.log("PASS import tests including credit ledger");
 }

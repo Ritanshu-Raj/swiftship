@@ -4,6 +4,12 @@
 
 **[Watch the 2:12 captioned walkthrough](walkthrough.webm)**. Recorded locally with synthetic data. Download the WebM if the preview is unavailable.
 
+## Match a credit ledger
+
+In a clean demo, use Quick tour → Compare duplicate and approve the COPY-68 dispute. Open Recovery → Import credit ledger. Download [the synthetic credit file](example-credits.csv), choose it, preview and confirm. The $100 credit leaves $440 on COPY-68 and $4,151 outstanding overall. Gross exposure stays at $13,058.30. Refresh and check Recovery and Audit log.
+
+CSV and JSON arrays use id (unique credit reference), invoice (exact invoice ID) and amount (positive USD). Only approved disputes with enough outstanding balance accept credits. An identical receipt is skipped. Conflicts and unmatched entries require review in Quarantine. After approval, replay a held credit there. This records supplied ledger entries locally without contacting a bank. The video predates this optional workflow.
+
 ## Import a sample batch
 
 Use **Import data** in the header. Select a source, download its example and run Preview import. Confirm only after checking the row counts and projected exposure. Each file appends to this browser's synthetic November snapshot. Import history shows elapsed validation time and the number of rows that needed correction. Preview runs inside a rolled-back transaction.
@@ -47,11 +53,19 @@ flowchart LR
 
 seed.js creates the feeds in data/. engine.js validates fields, normalises dates and compares IDs, normalised fields and optional customer or incident text. schema.js defines the views. app.js and desk.js render the results. The bundled sql.js library runs locally. Each origin and browser profile has separate storage. Use one tab. A stale snapshot or failed write triggers rollback. Damaged storage requires an explicit reset. Export before clearing browser data.
 
-Briefing includes three prewritten AI-assisted explanations, checked against baseline.js. Different evidence uses a database template. When an on-device model is already available, it can choose between two follow-up requests for that exception. Other responses are rejected. The model never supplies dates, IDs or amounts. No external API or free-form generation is used. Unsupported browsers retain the source evidence.
+Briefing includes three prewritten AI-assisted explanations, checked against baseline.js. Different evidence uses a database template. When an on-device model is already available, it can choose between two follow-up requests for that exception. Other responses are rejected. The model never supplies dates, IDs or amounts. The on-device option needs no external API. Unsupported browsers retain the source evidence.
+
+## Optional Gemini triage
+
+Open Briefing & emails or an individual case. Select **Prioritise checks with Gemini**. This sends only the issue category and three flags for scans, invoice and delivery evidence to /api/diagnose. Gemini ranks two next checks from a fixed list. The server and browser reject unknown or duplicate indexes. The diagnosis, monetary values and case references remain local. This is constrained decision support, not a free-form AI report.
+
+On Vercel, set GEMINI_API_KEY in Production and deploy the entire project, including api/diagnose.js and baseline.js at their original paths. Keep the key out of Git. The function uses Gemini 3.1 Flash-Lite. No key is needed by visitors. On file URLs, missing credentials, timeouts or rejected output, the database summary stays visible. On success look for “Gemini suggestions for SS-1070”. The walkthrough predates this option.
+
+Requests consume the project owner’s provider quota. The public endpoint allows only fixed categories, caches successful plans for one hour and limits upstream attempts to 12 per minute per warm function instance. This is not a global spending limit. Check provider quotas before public use. Run `node gemini-test.cjs` for simulated provider tests. The browser suite also checks simulated success and rejection. A live provider call requires deployment.
 
 ## Run and deploy
 
-Open index.html directly for a quick demo. For consistent browser storage, serve the folder at a stable HTTP origin. Upload the folder contents with index.html at the repository root. In Vercel import that repository as a static site using Other with no build command or custom output directory. Keep vendor/, data/ and the root scripts together. Check the public link in a private window. Expect 48 flags and $13,058.30 before simulation.
+Open index.html directly for a quick demo. For consistent browser storage, serve the folder at a stable HTTP origin. Upload the folder contents with index.html at the repository root. In Vercel import that repository using Other with a Node.js function in api/ and no build command or custom output directory. Keep vendor/, data/ and the root scripts together. Check the public link in a private window. Expect 48 flags and $13,058.30 before simulation.
 
 ## Tests
 
