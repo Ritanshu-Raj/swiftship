@@ -71,9 +71,11 @@ Subject: Review requested for COPY-68 / SS-1068
 
 Hello Cobalt billing team,
 
-Please review COPY-68, dated 2026-11-23T10:00:00Z, for SS-1068. We see a charge of $540.00 against a contracted rate of $540.00. Our review flagged the following issue: second bill for one shipment. The first invoice was INV-68.
+We received COPY-68 on 2026-11-23T10:00:00Z for shipment SS-1068. The invoice lists $540.00. Our agreed rate is $540.00.
 
-Please confirm a credit of $540.00 or send supporting records within two business days. We will keep the disputed amount under review until we hear back.
+We already have invoice INV-68 for this shipment. Could you check whether the second charge was issued in error?
+
+Please confirm a credit of $540.00 or send supporting records within two business days.
 
 SwiftShip Operations
 

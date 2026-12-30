@@ -37,7 +37,7 @@
       event("InTransit", day, "11");
       event("PickedUp", day, "08");
       if (i % 11) {
-        event("OutForDelivery", day, "14");
+        event("OutForDelivery", day + Number(i % 5 === 0), "14");
         event("Delivered", day + Number(i % 5 === 0), "18");
       }
       if (i === 7) event("Delayed", day + 1, "20");

@@ -30,3 +30,13 @@ Run `node verify.cjs` with Node 24 to regenerate the JSON snapshots and report, 
 For the optional UI suite, install Chrome and run `npm install --no-save playwright@1.66.1` then `node browser-test.cjs`. It uses a fresh browser profile and writes preview.png. Keep test dependencies out of deployment.
 
 For live debugging, trace a failing row from seed.js through normalize and insert in engine.js to the timeline or ledger view in schema.js. Inspect the resulting cases view and evidence function. A missing ERP link belongs in the exception queue. A malformed timestamp belongs in quarantine.
+
+## Operations review
+
+Open Quick tour to jump straight to a late delivery, duplicate bill or stalled shipment. Click a chart to narrow the queue. Search by invoice or order, then open a row to compare the contract, dated scans and invoices. Source JSON stays available under each panel. Search narrows the table and its CSV only. The KPI cards use the dropdown filters.
+
+For a billing example, search COPY-68. Compare both invoices, approve the dispute and open Recovery. Approval alone leaves outstanding exposure unchanged. Reopen the case, enter a sample credit reference and confirm full credit only to simulate a posted credit. Recovery counts the full flagged amount once per approved bill. Partial credits and real banking integrations are outside this demo. Notes and team assignments appear in case history. Reset before a fresh presentation.
+
+Recovery also compares carrier performance. Briefing supports printing and email downloads. Use CSV exports from Overview, Recovery, Audit log or Quarantine. All exports reflect local demo data. No automated messages, external tracking requests or AI services run.
+
+The browser test covers search, CSV download, the three tour shortcuts, credit validation, persisted activity and the five views at widths from 360 to 1440 pixels.

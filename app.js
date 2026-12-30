@@ -74,11 +74,23 @@ function show(name) {
     .forEach((b, i) =>
       b.classList.toggle(
         "active",
-        ["Overview", "Quarantine", "Briefing", "Audit"][i] === name,
+        ["Overview", "Quarantine", "Briefing", "Audit", "Recovery"][i] === name,
       ),
     );
   held = rows("select * from quarantine order by rowid desc");
-  $("nav button:nth-child(2)").textContent = "Quarantine · " + held.length;
+  $("#count").textContent = held.length;
+  $("#crumb").textContent = name;
+  $(".sources").innerHTML = ["orders", "events", "bills"]
+    .map(
+      (t, i) =>
+        "<div>" +
+        icon(["box", "truck", "bill"][i]) +
+        ["ERP orders", "Tracking events", "Invoices"][i] +
+        "<b>" +
+        single("select count(*) n from " + t).n +
+        "</b></div>",
+    )
+    .join("");
   if (name === "Overview") overview();
   if (name === "Quarantine")
     page.innerHTML =
@@ -99,6 +111,7 @@ function show(name) {
         )
         .join("") || "No actions recorded in this browser.");
   if (name === "Briefing") briefing();
+  extras(name);
 }
 function edit(i) {
   $("#detail").innerHTML =
@@ -127,8 +140,69 @@ function select(k, title) {
     )
     .join("")}</select>`;
 }
+const paths = {
+  grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  box: "M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5",
+  mail: "M2 5h20v14H2z M2 6l10 7 10-7",
+  history: "M3 4v6h6 M3 10a9 9 0 1 1 2 8 M12 7v5l4 2",
+  layers: "M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5",
+  date: "M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18",
+  pulse: "M2 12h5l3-9 4 18 3-9h5",
+  hero: "M12 2v20 M17 6H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H6",
+  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l4 2",
+  bill: "M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2z M9 10h6 M9 14h4",
+  hold: "M12 3 2 20h20L12 3z M12 10v4 M12 17v.2",
+  truck:
+    "M2 6h12v11H8 M4 17H2V6 M14 9h4l4 5v3h-2 M14 17h2 M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M20 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  arrow: "M9 6l6 6-6 6",
+};
+function icon(k) {
+  return (
+    '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    paths[k] +
+    '"/></svg>'
+  );
+}
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+const colors = {
+  "SLA breach": "#068979",
+  "Billing overcharge": "#536bd9",
+  "Orphan or conflict": "#e89429",
+  "Stalled shipment": "#c05d88",
+};
+function focusChart(key, value) {
+  filters[key] = filters[key] === value ? "" : value;
+  overview();
+}
+function analytics(types, carriers, total) {
+  let start = 0;
+  const arcs = types
+    .map(({ label, amount }) => {
+      const share = total ? (100 * amount) / total : 0;
+      const arc = `<circle cx="60" cy="60" r="48" pathLength="100" stroke="${colors[label]}" stroke-dasharray="${Math.max(0, share - 0.35)} 100" stroke-dashoffset="${-start}" onclick="focusChart('kind','${label}')"><title>${label} · ${usd(amount)}</title></circle>`;
+      start += share;
+      return arc;
+    })
+    .join("");
+  return `<section class="analytics"><article><div class="row"><h2>Exposure by exception</h2><small>Click to filter</small></div>
+<div class="split"><div class="ring"><svg viewBox="0 0 120 120" fill="none" stroke-width="17"><circle cx="60" cy="60" r="48" stroke="#edf1f6"/>${arcs}</svg><span><strong>${cases.length}</strong>Cases</span></div>
+<div class="legend">${types.map(({ label, amount }) => `<button onclick="focusChart('kind','${label}')"><i style="background:${colors[label]}"></i>${label}<b>${usd(amount)}</b></button>`).join("") || "No matching data"}</div></div></article>
+<article><div class="row"><h2>Carrier exposure</h2><small>USD</small></div>
+${carriers.map(({ label, amount }) => `<button class="bar" onclick="focusChart('carrier','${label}')"><span>${label}</span><span class="track"><span style="width:${(100 * amount) / (carriers[0].amount || 1)}%"></span></span><b>${usd(amount)}</b></button>`).join("") || "No matching data"}</article></section>
+<details class="fixes"><summary>Top fixes by value</summary>${
+    types
+      .slice(0, 3)
+      .map(
+        ({ label, amount }, i) =>
+          `<p>${i + 1}. ${fixes[label]} <b>${usd(amount)}</b></p>`,
+      )
+      .join("") || "No matching data"
+  }</details>`;
+}
 function metric(title, value, sub, css = "") {
-  return `<article class="${css}">${title}<b class="metric">${value}</b><small>${sub}</small></article>`;
+  return `<article class="kpi ${css}"><span><i>${icon(css)}</i>${title}</span><b class="metric">${value}</b><small>${sub}</small></article>`;
 }
 const fixes = {
   "SLA breach": "Prevent missed promises",
@@ -143,7 +217,7 @@ function overview() {
   const all = [...args, kind, kind],
     where = scope + " and (?='' or kind=?)";
   cases = rows(
-    "select *,coalesce((select action from audit a where a.ref=cases.ref order by rowid desc limit 1),'Open') state from cases" +
+    "select *,coalesce((select action from audit a where a.ref=cases.ref and action!='Save note' order by rowid desc limit 1),'Open') state from cases" +
       where +
       " order by risk desc,ref",
     all,
@@ -161,7 +235,7 @@ function overview() {
     "select count(*) n from cases" + scope + " and kind='SLA breach'",
     args,
   ).n;
-  function chart(k, title, rank = false) {
+  function chart(k) {
     const data = rows(
       "select " +
         k +
@@ -172,55 +246,310 @@ function overview() {
         " order by amount desc,label",
       all,
     );
-    return (
-      "<article><h2>" +
-      title +
-      "</h2>" +
-      (data
-        .slice(0, rank ? 3 : 4)
-        .map(
-          ({ label, amount }, i) =>
-            `<div class="pair"><span>${rank ? i + 1 + ". " + fixes[label] : label}</span><b>${usd(amount)}</b></div><meter aria-label="${label}" max="${data[0].amount || 1}" value="${amount}"></meter>`,
-        )
-        .join("") || "No matches") +
-      "</article>"
-    );
+    return data;
   }
-  page.innerHTML = `<div class="row"><h1>Shipment risk</h1>${select("carrier", "carriers")}${select("tier", "tiers")}${select("kind", "exceptions")}<button onclick="clearFilters()">Clear</button></div>
-<div class="grid">${metric("Total at risk", usd(stats.total), cases.length + " exceptions · gross", "hero")}${metric("SLA breach rate", n ? ((100 * breaches) / n).toFixed(1) + "%" : "—", breaches + " of " + n + " active orders · all types")}${metric("Overcharges found", stats.bills, usd(stats.excess) + " disputed exposure")}${metric("Quarantined records", held.length, "Across all feeds · unfiltered")}</div>
-<div class="grid">${chart("kind", "By exception")}${chart("carrier", "By carrier")}${chart("kind", "Top fixes", true)}</div>
-<article><div class="row"><h2>Exceptions · ${cases.length}</h2><small>Highest risk first · Select a row for evidence</small></div>
-<table><thead><tr><th>Order</th><th>Exception</th><th>Carrier</th><th>Tier</th><th>Workflow</th><th>At risk ↓</th></tr></thead><tbody>${cases.map((c, i) => `<tr onclick="inspectCase(${i})"><td><button>${c.oid}</button></td><td><em>${c.kind}</em></td><td>${c.carrier}</td><td>${c.tier}</td><td>${c.state}</td><td><b>${usd(c.risk)}</b> ›</td></tr>`).join("")}</tbody></table>${cases.length ? "" : "No matching exceptions. Clear filters to see all."}</article>`;
+  page.innerHTML = `<div class="row title"><h1>Shipment risk</h1><div class="filters">${select("carrier", "carriers")}${select("tier", "tiers")}${select("kind", "exceptions")}<button onclick="clearFilters()">Clear</button></div></div>
+<a class="jump" href="#queue">View exceptions ↓</a><div class="grid">${metric("Total at risk", usd(stats.total), cases.length + " exceptions · gross", "hero")}${metric("SLA breach rate", n ? ((100 * breaches) / n).toFixed(1) + "%" : "—", breaches + " of " + n + " active orders · all types", "clock")}${metric("Overcharges found", stats.bills, usd(stats.excess) + " in flagged charges", "bill")}${metric("Quarantined records", held.length, "Across all feeds · unfiltered", "hold")}</div>
+${analytics(chart("kind"), chart("carrier"), stats.total)}
+<article class="queue" id="queue"><div class="row"><h2>Exceptions <span>${cases.length}</span></h2><input aria-label="Search cases" placeholder="Order or invoice ID" oninput="searchQueue(this.value)"><button onclick="exportCases()">Export CSV</button></div><p id="empty" hidden>No matching order or invoice.</p>
+<table><thead><tr><th>Order</th><th>Exception</th><th>Carrier</th><th>Tier</th><th>Workflow</th><th>At risk ↓</th></tr></thead><tbody>${cases.map((c, i) => `<tr onclick="inspectCase(${i})"><td><button>${c.oid}</button></td><td><em style="--tone:${colors[c.kind]}">${c.kind}</em></td><td>${c.carrier}</td><td>${c.tier}</td><td><span class="state">${{ "Mark Resolved": "Resolved", "Approve Dispute": "Approved", Escalate: "Escalated" }[c.state] || c.state}</span></td><td><b>${usd(c.risk)}</b> ${icon("arrow")}</td></tr>`).join("")}</tbody></table>${cases.length ? "" : "No matching exceptions. Clear filters to see all."}</article>`;
 }
-const actions = ["Approve Dispute", "Mark Resolved", "Escalate"];
-function act(i, j) {
-  audit(cases[i].ref, actions[j], cases[i].reason);
-  modal.close();
-  show(view);
-  notice.textContent = "Action recorded locally. No message sent.";
-  save();
+function download(name, body) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob([body], { type: "text/plain;charset=utf-8" }),
+  );
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+function csv(name, data) {
+  if (!data.length) {
+    notice.textContent = "No rows to export.";
+    return;
+  }
+  const line = (values) =>
+    values
+      .map(
+        (v) =>
+          '"' +
+          String(v)
+            .replace(/^[=+@-]/, "'$&")
+            .replaceAll('"', '""') +
+          '"',
+      )
+      .join(",");
+  download(
+    name + ".csv",
+    [
+      line(Object.keys(data[0])),
+      ...data.map((r) => line(Object.values(r))),
+    ].join("\r\n"),
+  );
+}
+function searchQueue(q) {
+  let visible = 0;
+  document.querySelectorAll("tbody tr").forEach((tr, i) => {
+    const c = cases[i];
+    const hit = [
+      c.oid,
+      c.item,
+      ...rows("select id from bills where oid=?", [c.oid]).map((r) => r.id),
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(q.trim().toLowerCase());
+    tr.hidden = !hit;
+    if (hit) visible++;
+  });
+  $(".queue h2 span").textContent = visible;
+  $("#empty").hidden = visible > 0;
+}
+function exportCases() {
+  csv(
+    "exceptions",
+    cases
+      .filter((c, i) => !document.querySelectorAll("tbody tr")[i].hidden)
+      .map(({ risk, ...c }) => ({ ...c, exposure_usd: usd(risk) })),
+  );
 }
 function inspectCase(i) {
   const c = cases[i],
     { order, scans, bills, note } = evidence(c);
-  function panel(label, list) {
+  const history = rows("select * from audit where ref=? order by rowid desc", [
+    c.ref,
+  ]);
+  const credited = history.some((a) => a.action === "Credit confirmed");
+  const next = {
+    "SLA breach":
+      "Verify the delivery time with the carrier and update the customer.",
+    "Billing overcharge":
+      "Request a credit or supporting documents before payment.",
+    "Stalled shipment":
+      "Call dispatch for the last known location and a new delivery estimate.",
+    "Orphan or conflict":
+      "Check the order reference and request proof before releasing payment.",
+  };
+  function panel(title, records, body) {
     return (
       "<article><h2>" +
-      label +
+      title +
       "</h2>" +
-      (list
-        .map(
-          (r) =>
-            "<pre>" +
-            esc(JSON.stringify(JSON.parse(r.raw), null, 2)) +
-            "</pre>",
-        )
-        .join("<hr>") || "No matching record") +
+      (records.length
+        ? body +
+          "<details><summary>Source JSON</summary><pre>" +
+          esc(
+            JSON.stringify(
+              records.map((r) => JSON.parse(r.raw)),
+              null,
+              2,
+            ),
+          ) +
+          "</pre></details>"
+        : "No matching records") +
       "</article>"
     );
   }
+  const erp = order.raw
+    ? "<strong>" +
+      order.carrier +
+      " · " +
+      order.tier +
+      "</strong><p>" +
+      order.state +
+      " · " +
+      usd(order.value) +
+      " order</p>Promised by<br>" +
+      order.due +
+      "<p>Contract <b>" +
+      usd(order.rate) +
+      "</b></p>"
+    : "";
+  const timeline = scans
+    .map(
+      (s) =>
+        '<div class="scan"><b>' +
+        s.status +
+        "</b><br><small>" +
+        s.time +
+        "</small><br>" +
+        esc(JSON.parse(s.raw).incident || "") +
+        "</div>",
+    )
+    .join("");
+  const invoices = bills
+    .map(
+      (b) =>
+        "<p><strong>" +
+        b.id +
+        " · " +
+        usd(b.amount) +
+        "</strong><br>" +
+        b.time +
+        "</p>",
+    )
+    .join("");
   $("#detail").innerHTML =
-    `<h2>${c.kind} · ${c.tier}</h2><pre>${esc(note)}</pre><div class="row">${actions.map((a, j) => `<button onclick="act(${i},${j})">${a}</button>`).join("")}</div><div class="grid">${panel("ERP", order.raw ? [order] : [])}${panel("Tracking", scans)}${panel("Invoices", bills)}</div>`;
+    `<h2>${c.oid} / ${c.kind}</h2><h1>${usd(c.risk)} at risk</h1>
+ <strong>${esc(c.reason)}</strong> · ${esc(note.split("\n")[1])}<p>${next[c.kind]}</p>
+ <div class="grid">${panel("Order", order.raw ? [order] : [], erp)}${panel("Tracking · UTC", scans, timeline)}${panel("Billing", bills, invoices)}</div>
+ <div class="row"><input id="owner" aria-label="Assigned team" placeholder="Assigned team" maxlength="60"><input id="notes" aria-label="Case notes" placeholder="Notes or credit reference" maxlength="180"></div>
+ <div class="row controls">${actions
+   .slice(0, 4)
+   .map((a, j) =>
+     j === 0 && (credited || c.kind !== "Billing overcharge")
+       ? ""
+       : `<button onclick="act(${i},${j})">${a}</button>`,
+   )
+   .join("")}
+ ${c.kind === "Billing overcharge" && !credited && history.some((a) => a.action === "Approve Dispute") ? `<button class="primary" onclick="act(${i},4)">Confirm full credit</button>` : ""}</div>
+ <div class="error" role="alert"></div>
+ ${history.map((a) => "<p>" + esc(a.action) + " · " + a.at + "<br>" + esc(a.detail) + "</p>").join("")}`;
+  modal.showModal();
+}
+const actions = [
+  "Approve Dispute",
+  "Mark Resolved",
+  "Escalate",
+  "Save note",
+  "Credit confirmed",
+];
+function act(i, j) {
+  const c = cases[i],
+    note = $("#notes").value.trim(),
+    owner = $("#owner").value.trim();
+  if (
+    j === 4 &&
+    (c.kind !== "Billing overcharge" ||
+      !single(
+        "select count(*) n from audit where ref=? and action='Approve Dispute'",
+        [c.ref],
+      ).n ||
+      single(
+        "select count(*) n from audit where ref=? and action='Credit confirmed'",
+        [c.ref],
+      ).n)
+  )
+    return;
+  if ((j === 4 && !note) || (j === 3 && !note && !owner)) {
+    $(".error").textContent =
+      j === 4 ? "Enter the credit reference first." : "Add an owner or note.";
+    return;
+  }
+  if (
+    j === 4 &&
+    !confirm(
+      "Confirm that Finance received " + usd(c.risk) + " for " + c.item + "?",
+    )
+  )
+    return;
+  audit(
+    c.ref,
+    actions[j],
+    [owner, note, j === 4 ? usd(c.risk) : c.reason].filter(Boolean).join(" · "),
+  );
+  modal.close();
+  show(view);
+  notice.textContent =
+    "Saved for " + c.oid + " in this browser. No email sent.";
+  save();
+}
+function portfolio() {
+  const r =
+    single(`select coalesce(sum(risk),0) gross,coalesce(sum(risk) filter(where credited),0) recovered,coalesce(sum(risk) filter(where not credited),0) remaining,coalesce(sum(risk) filter(where approved and not credited),0) pending,round(100.0*sum(risk) filter(where credited)/nullif(sum(risk),0),1) pct from
+ (select *,exists(select 1 from audit a where a.ref=c.ref and action='Credit confirmed') credited,exists(select 1 from audit a where a.ref=c.ref and action='Approve Dispute') approved from cases c where kind='Billing overcharge')`);
+  const carriers =
+    rows(`with performance as (select carrier,count(*) orders, round(avg(case when delivered<=due then 100.0 else 0 end),1) ontime,round(avg(case when delivered>due then 24*(julianday(delivered)-julianday(due)) end),1) late from orders left join timeline t on orders.id=t.oid and pos=1 where state='Open' group by carrier)
+ select carrier,orders,ontime,late,(select count(*) from cases c where c.carrier=p.carrier and kind='Stalled shipment') stalled,(select count(*) from cases c where c.carrier=p.carrier and kind='Billing overcharge') bills,(select sum(risk) from cases c where c.carrier=p.carrier) risk from performance p order by risk desc`);
+  page.innerHTML = `<h1>Billing recovery</h1><p>All carriers · Only a confirmed credit reduces outstanding billing exposure.</p><div class="grid">${metric("Flagged", usd(r.gross), "All overcharges", "hero")}${metric("Approved", usd(r.pending), "Waiting for credit", "clock")}${metric("Recovered", usd(r.recovered), (r.pct || 0) + "% of flagged charges", "bill")}${metric("Outstanding", usd(r.remaining), "Includes unapproved cases", "hold")}</div>
+ <h2>Carrier performance</h2><p>On-time rate includes overdue open orders. Delay averages cover late deliveries only.</p>
+ <div class="grid">${carriers.map((c) => `<article><h2>${c.carrier}</h2><strong>${usd(c.risk || 0)} gross exposure</strong><p>${c.orders} active orders · ${c.ontime}% on time</p><p>Mean delay · ${c.late == null ? "—" : c.late + " hours"}</p><p>${c.bills} billing flags · ${c.stalled} stalled</p><button onclick="filters={carrier:'${c.carrier}',kind:'',tier:''};show('Overview')">Review cases →</button></article>`).join("")}</div><button id="exportCarriers">Export carriers</button>`;
+  $("#exportCarriers").onclick = () =>
+    csv(
+      "carriers",
+      carriers.map(({ risk, ...c }) => ({ ...c, gross_usd: usd(risk || 0) })),
+    );
+}
+function extras(name) {
+  if (name === "Recovery") portfolio();
+  if (name === "Audit" || name === "Quarantine") {
+    const data =
+      name === "Audit" ? rows("select * from audit order by rowid desc") : held;
+    $("h1").insertAdjacentHTML(
+      "afterend",
+      '<button id="exportRows">Export CSV</button>',
+    );
+    $("#exportRows").onclick = () => csv(name, data);
+  }
+  if (name === "Quarantine") {
+    const feed = seed(),
+      summary = Object.entries(feed).map(
+        ([source, list]) =>
+          source +
+          " · " +
+          list.length +
+          " received / " +
+          single("select count(*) n from " + source).n +
+          " currently loaded",
+      );
+    $("h1").insertAdjacentHTML(
+      "afterend",
+      '<p>Original batch / current database</p><div class="row">' +
+        summary.map((s) => "<strong>" + s + "</strong>").join("") +
+        "</div><p>Original batch had three repeated IDs. Simulation and replay history is in the audit log.</p>",
+    );
+  }
+  if (name === "Briefing") {
+    const lead = single(
+      "select carrier,sum(risk) total from cases group by carrier order by total desc limit 1",
+    );
+    const total = single("select sum(risk) amount,count(*) n from cases");
+    $("h1").insertAdjacentHTML(
+      "beforebegin",
+      '<h1>November briefing</h1><article class="brief">We flagged ' +
+        total.n +
+        " exceptions worth " +
+        usd(total.amount) +
+        " in potential exposure. " +
+        lead.carrier +
+        " accounts for the largest share at " +
+        usd(lead.total) +
+        '. Start with the three shipments below. Check delivery evidence before promising a credit.</article><button onclick="window.print()">Print briefing</button>',
+    );
+    for (const pre of [...page.querySelectorAll("pre")].slice(-2)) {
+      const body = pre.textContent;
+      const tools = document.createElement("div");
+      tools.className = "row";
+      tools.innerHTML =
+        "<button>Copy email</button><button>Download email</button>";
+      tools.firstChild.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(body);
+          tools.firstChild.textContent = "Copied";
+        } catch {
+          window.getSelection().selectAllChildren(pre);
+          tools.firstChild.textContent = "Press Ctrl+C";
+        }
+      };
+      tools.lastChild.onclick = () => download("swiftship-email.txt", body);
+      pre.after(tools);
+    }
+  }
+}
+function guide() {
+  $("#detail").innerHTML =
+    "<h2>Explore the November cases</h2><p>Choose a starting point. Each shortcut clears the dashboard filters.</p>" +
+    [
+      ["SS-1070", "Trace a late delivery"],
+      ["COPY-68", "Compare duplicate invoices"],
+      ["SS-1066-InTransit", "Check a stalled shipment"],
+    ]
+      .map(
+        ([item, label]) =>
+          `<p><button onclick="modal.close();clearFilters();inspectCase(cases.findIndex(c=>c.item==='${item}'))">${label} · ${item}</button></p>`,
+      )
+      .join("") +
+    "<p>For a feed failure, click Simulate dirty feed and open Quarantine. In the newest bill, change $? to 220 USD. Replay it, then check Audit log.</p>";
   modal.showModal();
 }
 function briefing() {
@@ -260,6 +589,24 @@ initSqlJs()
         Uint8Array.from(atob(data), (c) => c.charCodeAt(0)),
       );
     else fresh();
+    // Migrate only the original synthetic scan times, preserving local decisions.
+    if (data)
+      transaction(() => {
+        for (const event of seed().events.filter(
+          (e) => e.status === "OutForDelivery",
+        )) {
+          const old = single("select time from events where id=?", [event.id]);
+          if (
+            old.time &&
+            Date.parse(event.time) - Date.parse(old.time) === 86400000
+          )
+            db.run("update events set time=?,raw=? where id=?", [
+              event.time,
+              JSON.stringify(event),
+              event.id,
+            ]);
+        }
+      });
     show(view);
   })
   .catch((e) => (page.textContent = e.message));

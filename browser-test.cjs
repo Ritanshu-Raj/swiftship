@@ -24,11 +24,54 @@ async function run() {
       await p.locator("select").nth(i).selectOption({ label: v });
     await p.locator("tbody button").first().click();
     assert.equal(await p.locator("dialog article").count(), 3);
+    assert.equal(
+      await p
+        .locator("dialog button")
+        .filter({ hasText: /credit/i })
+        .count(),
+      0,
+    );
     await click("Approve Dispute");
     for (const a of ["Escalate", "Mark Resolved"]) {
       await p.locator("tbody button").first().click();
       await click(a);
     }
+
+    await click("Recovery");
+    assert.match(await p.locator("#page").innerText(), /Waiting for credit/);
+    await click("Overview");
+    await p.locator("tbody button").first().click();
+    await click("Confirm full credit");
+    assert.match(await p.locator(".error").innerText(), /reference/);
+    await p.locator("#notes").fill("TEST-CREDIT");
+    p.once("dialog", (d) => d.accept());
+    await click("Confirm full credit");
+    await click("Recovery");
+    assert.equal(await p.locator(".metric").nth(2).innerText(), "$540.00");
+    await click("Overview");
+    await p.locator(".filters button").click();
+    await p.locator(".queue input").fill("COPY-68");
+    assert.equal(await p.locator("tbody tr:visible").count(), 1);
+    const download = p.waitForEvent("download");
+    await click("Export CSV");
+    assert.equal((await download).suggestedFilename(), "exceptions.csv");
+    for (const label of [
+      "Trace a late",
+      "Compare duplicate",
+      "Check a stalled",
+    ]) {
+      await click("Quick tour");
+      await click(label);
+      await p.locator("dialog article").first().waitFor();
+      await p.keyboard.press("Escape");
+    }
+    assert.equal(
+      await p
+        .locator("dialog button")
+        .filter({ hasText: /credit/i })
+        .count(),
+      0,
+    );
     await click("Simulate dirty feed");
     await click("Quarantine");
     await click("Edit & replay");
@@ -39,9 +82,9 @@ async function run() {
     await click("Replay record");
     await p.reload();
     await click("Audit log");
-    assert.equal(await p.locator("article").count(), 5);
+    assert.equal(await p.locator("article").count(), 6);
     await click("Briefing & emails");
-    assert.equal(await p.locator("article").count(), 5);
+    assert.equal(await p.locator("article").count(), 6);
     p.on("dialog", (d) => d.accept());
     await click("Reset demo");
     assert.equal(await p.locator("tbody tr").count(), 48);
@@ -49,6 +92,24 @@ async function run() {
     assert.ok(
       await p.evaluate(() => document.documentElement.scrollWidth <= 390),
     );
+    for (const width of [360, 390, 768, 1024, 1440]) {
+      await p.setViewportSize({ width, height: 844 });
+      for (const tab of [
+        "Recovery",
+        "Quarantine",
+        "Briefing & emails",
+        "Audit log",
+        "Overview",
+      ]) {
+        await p.locator("nav").getByText(tab).click();
+        assert.ok(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+          tab + " " + width,
+        );
+      }
+    }
     assert.deepEqual(errors, []);
     console.log(
       "PASS: dashboard, filters, evidence, workflow, simulation, replay, reload, briefing, reset, mobile",

@@ -201,9 +201,11 @@ function email(c) {
 
 Hello ${c.carrier} billing team,
 
-Please review ${bill.id}, dated ${bill.time}, for ${c.oid}. We see a charge of ${usd(bill.amount)} against a contracted rate of ${usd(order.rate)}. Our review flagged the following issue: ${c.reason.toLowerCase()}. ${c.reason.startsWith("Second") ? "The first invoice was " + evidence(c).bills[0].id + "." : ""}
+We received ${bill.id} on ${bill.time} for shipment ${c.oid}. The invoice lists ${usd(bill.amount)}. Our agreed rate is ${usd(order.rate)}.
 
-Please confirm a credit of ${usd(c.risk)} or send supporting records within two business days. We will keep the disputed amount under review until we hear back.
+${c.reason.startsWith("Second") ? "We already have invoice " + evidence(c).bills[0].id + " for this shipment. Could you check whether the second charge was issued in error?" : c.reason.startsWith("Cancelled") ? "Our order record shows this shipment was cancelled." : "The charge exceeds our agreed rate."}
+
+Please confirm a credit of ${usd(c.risk)} or send supporting records within two business days.
 
 SwiftShip Operations`;
   return `Subject: Delivery update for ${c.oid}
