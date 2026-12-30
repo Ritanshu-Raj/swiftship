@@ -106,11 +106,11 @@ async function run() {
     assert.equal(await p.locator("tbody tr").count(), 48);
     await click("Action desk");
     await p.evaluate(() => window.scrollTo(0, 0));
-    assert.equal(await p.locator("#forecast").innerText(), "$4,828.51");
+    assert.equal(await p.locator("#forecast").innerText(), "$1,640.26");
     if (process.env.DESK)
       await p.screenshot({ path: process.env.DESK, fullPage: false });
     await p.locator("#prevent").press("Home");
-    assert.equal(await p.locator("#forecast").innerText(), "$3,188.25");
+    assert.equal(await p.locator("#forecast").innerText(),"$0.00");assert.equal(await p.locator("#collectable").innerText(), "$3,188.25");
     await click("Simulate interruption");
     await click("Restore and replay");
     await p.getByText(/Replay complete/).waitFor();
@@ -191,7 +191,17 @@ async function run() {
       0,
     );
     console.log({ before, after });
-    assert.deepEqual(errors, []);
+    await p.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error("quota")}})
+ await click("Simulate dirty feed")
+ assert.match(await p.locator('#notice').innerText(),/rolled back/)
+ assert.deepEqual(await figures(),after)
+ await p.reload();await p.waitForSelector("tbody tr")
+ assert.deepEqual(await figures(),after)
+ await p.evaluate(()=>localStorage.setItem('swiftship-nov-v3','another-tab'))
+ await click("Simulate dirty feed")
+ assert.match(await p.locator('#notice').innerText(),/rolled back/)
+ assert.equal(await p.evaluate(()=>localStorage.getItem('swiftship-nov-v3')),'another-tab')
+ assert.deepEqual(errors, []);
     console.log(
       "PASS: dashboard, filters, evidence, workflow, simulation, replay, reload, briefing, reset, mobile",
     );

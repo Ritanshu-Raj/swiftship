@@ -24,7 +24,8 @@ function receipts() {
 function estimate() {
   const a = Number($("#prevent").value),
     b = Number($("#collect").value);
-  $("#forecast").textContent = usd(scenario(a, b).amount);
+  $("#forecast").textContent = usd(scenario(a, 0).amount);
+  $("#collectable").textContent = usd(scenario(0, b).amount);
   $("#assumption").textContent =
     a + "% of SLA costs avoided and " + b + "% of outstanding bills recovered.";
 }
@@ -77,6 +78,7 @@ function drill(carrier) {
       );
       return result;
     });
+    if (!save()) return;
     drill(carrier);
     if (result)
       $("#drill").insertAdjacentHTML(
@@ -89,7 +91,6 @@ function drill(carrier) {
           result.held +
           " held.</p>",
       );
-    save();
   };
 }
 function desk() {
@@ -102,9 +103,9 @@ function desk() {
     "Orphan or conflict": "Data operations",
     "Stalled shipment": "Dispatch",
   };
-  page.innerHTML = `<h1>Action desk</h1><p>Open work by gross exposure. Choose a category to review its cases.</p>
+  page.innerHTML = `<h1>Action desk</h1><p>Open cases only. Choose a category to see its full history, including closed cases.</p>
  <div class="grid teams">${priorities.map((p) => `<article><small>${teams[p.kind]} · ${p.n} cases</small><h2>${usd(p.amount)}</h2><button onclick="filters={carrier:'',tier:'',kind:'${p.kind}'};show('Overview')">${p.kind} →</button></article>`).join("") || "All cases closed."}</div>
- <section class="analytics"><article><h2>What could we save?</h2><small>One month at November volumes · scenario only</small><b class="metric" id="forecast"></b><p id="assumption" aria-live="polite"></p>
+ <section class="analytics"><article><h2>What could we save?</h2><small>Scenario only · no credit posted</small><div class="projections"><div>Monthly costs avoided<b id="forecast"></b></div><div>One-time collection<b id="collectable"></b></div></div><p id="assumption" aria-live="polite"></p>
  <label>Prevent late delivery costs<input type="range" min="0" max="100" value="20" id="prevent" oninput="estimate()"></label>
  <label>Collect outstanding charges<input type="range" min="0" max="100" value="75" id="collect" oninput="estimate()"></label></article>
  <article><h2>Carrier outage drill</h2><p>Practice with saved scans. No external service is connected.</p><select aria-label="Carrier for drill" onchange="drill(this.value)"><option>Beacon</option><option>Atlas</option><option>Cobalt</option></select><div id="drill"></div></article></section>

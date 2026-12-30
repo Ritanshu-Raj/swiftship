@@ -13,16 +13,34 @@ let view = "Overview",
   cases = [],
   held = [],
   SQL;
-function save() {
+let persisted = null,
+  blocked = false;
+function save(reset = false) {
   try {
     const data = db.export();
     let str = "";
     for (let i = 0; i < data.length; i += 8192)
       str += String.fromCharCode(...data.subarray(i, i + 8192));
-    localStorage.setItem(key, btoa(str));
+    if (blocked && !reset) throw new Error();
+    if (localStorage.getItem(key) !== persisted) throw new Error();
+    const next = btoa(str);
+    localStorage.setItem(key, next);
+    persisted = next;
+    blocked = false;
+    return true;
   } catch {
-    notice.textContent =
-      "Storage unavailable. Changes only last until refresh.";
+    db.close();
+    db = null;
+    if (persisted && !blocked)
+      db = new SQL.Database(
+        Uint8Array.from(atob(persisted), (c) => c.charCodeAt(0)),
+      );
+    else fresh();
+    show(view);
+    notice.textContent = blocked
+      ? "Changes blocked. Reset the demo to replace damaged data."
+      : "Change rolled back. Reload to check for edits in another tab or free browser storage.";
+    return false;
   }
 }
 function fresh() {
@@ -39,8 +57,7 @@ function resetDemo() {
   )
     return;
   fresh();
-  clearFilters();
-  save();
+  if (save(true)) clearFilters();
 }
 function clearFilters() {
   filters = { carrier: "", tier: "", kind: "" };
@@ -65,6 +82,27 @@ function simulate() {
     result.held +
     " quarantined.";
   save();
+}
+function auditDetail(a) {
+  if (!["Simulated", "Replayed", "Feed restored"].includes(a.action))
+    return esc(a.detail);
+  try {
+    const v = JSON.parse(a.detail);
+    if (a.action === "Replayed")
+      return (
+        esc(v.before.reason) +
+        "<details><summary>Before and after</summary><pre>" +
+        esc(JSON.stringify(v, null, 2)) +
+        "</pre></details>"
+      );
+    return [
+      v.added + " loaded",
+      v.duplicates + " duplicates skipped",
+      v.held + " rejected",
+    ].join(" · ");
+  } catch {
+    return esc(a.detail);
+  }
 }
 function show(name) {
   view = name;
@@ -106,7 +144,7 @@ function show(name) {
       (held
         .map(
           (q, i) =>
-            `<article><div class="row"><h2>${q.source} · ${esc(q.reason)}</h2><button onclick="edit(${i})">Edit & replay</button></div><pre>${esc(q.raw)}</pre></article>`,
+            `<article><div class="row"><h2>${esc(JSON.parse(q.raw).id)} · ${esc(q.reason)}</h2><button onclick="edit(${i})">Edit & replay</button></div><details><summary>Original ${q.source} record</summary><pre>${esc(JSON.stringify(JSON.parse(q.raw), null, 2))}</pre></details></article>`,
         )
         .join("") || "All caught up. No records need correction.");
   if (name === "Audit")
@@ -115,7 +153,7 @@ function show(name) {
       (rows("select * from audit order by rowid desc")
         .map(
           (a) =>
-            `<article><b>${esc(a.ref)} · ${esc(a.action)}</b> &nbsp; ${a.at}<pre>${esc(a.detail)}</pre></article>`,
+            `<article><b>${esc(a.ref)} · ${esc(a.action)}</b> &nbsp; <small>${readable(a.at)}</small><div class="auditText">${auditDetail(a)}</div></article>`,
         )
         .join("") ||
         "No actions yet. Replay a record or review a dispute to start the history.");
@@ -559,7 +597,7 @@ function portfolio() {
   const carriers =
     rows(`with performance as (select carrier,count(*) orders, round(avg(case when delivered<=due then 100.0 else 0 end),1) ontime,round(avg(case when delivered>due then 24*(julianday(delivered)-julianday(due)) end),1) late from orders left join timeline t on orders.id=t.oid and pos=1 where state='Open' group by carrier)
  select carrier,orders,ontime,late,(select count(*) from cases c where c.carrier=p.carrier and kind='Stalled shipment') stalled,(select count(*) from cases c where c.carrier=p.carrier and kind='Billing overcharge') bills,(select sum(risk) from cases c where c.carrier=p.carrier) risk from performance p order by risk desc`);
-  page.innerHTML = `<h1>Billing recovery</h1><p>All carriers · Posted receipts keep their original value when an invoice changes.</p><div class="grid">${metric("Flagged", usd(r.gross), "All overcharges", "hero")}${metric("Approved", usd(r.pending), "Waiting for credit", "clock")}${metric("Recovered", usd(r.recovered), (r.pct || 0) + "% of flagged charges", "bill")}${metric("Outstanding", usd(r.remaining), "Includes unapproved cases", "hold")}</div>
+  page.innerHTML = `<h1>Billing recovery</h1><p>All carriers. Approval means a dispute is open. Only recorded receipts reduce the balance. No bank or carrier is connected.</p><div class="grid">${metric("Flagged", usd(r.gross), "All overcharges", "hero")}${metric("Approved disputes", usd(r.pending), "Waiting for credit", "clock")}${metric("Recorded credits", usd(r.recovered), (r.pct || 0) + "% of flagged charges", "bill")}${metric("Outstanding", usd(r.remaining), "Includes unapproved cases", "hold")}</div>
  <h2>Carrier performance</h2><p>On-time rate includes overdue open orders. Delay averages cover late deliveries only.</p>
  <div class="grid">${carriers.map((c) => `<article><h2>${c.carrier}</h2><strong>${usd(c.risk || 0)} gross exposure</strong><p>${c.orders} active orders · ${c.ontime}% on time</p><p>Mean delay · ${c.late == null ? "—" : c.late + " hours"}</p><p>${c.bills} billing flags · ${c.stalled} stalled</p><button onclick="filters={carrier:'${c.carrier}',kind:'',tier:''};show('Overview')">Review cases →</button></article>`).join("")}</div><button id="exportCarriers">Export carriers</button>`;
   $("#exportCarriers").onclick = () =>
@@ -608,11 +646,11 @@ function extras(name) {
         total.n +
         " exceptions worth " +
         usd(total.amount) +
-        " in potential exposure. " +
+        " in gross exposure before credits. " +
         lead.carrier +
         " accounts for the largest share at " +
         usd(lead.total) +
-        '. Start with the three shipments below. Check delivery evidence before promising a credit.</article><button onclick="window.print()">Print briefing</button>',
+        '. Review the three largest flags below. Check delivery evidence before promising a credit.</article><button onclick="window.print()">Print briefing</button>',
     );
     for (const pre of [...page.querySelectorAll("pre")].slice(-2)) {
       const body = pre.textContent;
@@ -659,7 +697,7 @@ function briefing() {
         (c) =>
           "<article>" +
           (diagnosis(c).valid
-            ? `<small>AI draft · checked against records</small><p class="analysis">${esc(diagnosis(c).summary)}</p><button onclick="tryLocal(this,'${c.ref}')">Try on-device summary</button>`
+            ? `<small>Reviewed summary · evidence matched</small><p class="analysis">${esc(diagnosis(c).summary)}</p><button onclick="tryLocal(this,'${c.ref}')">Reorder approved wording on device</button>`
             : "<small>Database summary</small>") +
           "<pre>" +
           esc(humanText(evidence(c).note)) +
@@ -689,7 +727,7 @@ initSqlJs()
     SQL = lib;
     let data;
     try {
-      data = localStorage.getItem(key);
+      data = persisted = localStorage.getItem(key);
     } catch {}
     let recovered = false;
     if (data) {
@@ -706,12 +744,13 @@ initSqlJs()
       } catch {
         db = null;
         fresh();
+        blocked = true;
         recovered = true;
       }
     } else fresh();
     show(view);
     if (recovered)
       notice.textContent =
-        "Saved data could not be read. Showing the original batch. Saving a new action will replace the damaged copy.";
+        "Saved data could not be read. Showing the original batch. Reset the demo to replace the damaged copy. Edits are blocked until then.";
   })
   .catch((e) => (page.textContent = e.message));
