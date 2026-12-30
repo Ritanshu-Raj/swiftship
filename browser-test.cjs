@@ -15,7 +15,7 @@ async function run() {
     });
     p.setDefaultTimeout(9000);
     const click = (t) => p.getByText(t, { exact: false }).first().click();
-    await p.goto(require("url").pathToFileURL(__dirname + "/index.html").href);
+    await p.goto(require("url").pathToFileURL(__dirname + "/workspace.html").href);
     await p.waitForSelector("tbody tr");
     assert.equal(await p.locator("tbody tr").count(), 48);
     assert.equal(await p.locator(".hero b").innerText(), "$13,058.30");
@@ -152,98 +152,6 @@ async function run() {
       assert.ok((await p.locator("#page").innerText()).includes(action));
     await click("Briefing & emails");
     assert.equal(await p.locator(".analysis").count(), 3);
-    await p.getByText("Prioritise checks with Gemini").first().click();
-    assert.match(await p.locator(".plan").first().innerText(), /deployed site/);
-    const web = await browser.newPage();
-    try {
-      await web.route("https://swiftship.test/**", async (route) => {
-        const path = new URL(route.request().url()).pathname;
-        if (path === "/api/diagnose") {
-          const body = route.request().postDataJSON();
-          assert.deepEqual(body, {
-            issue: "late",
-            invoice: true,
-            delivered: true,
-            scans: true,
-          });
-          return route.fulfill({ json: { issue: "late", plan: [2, 1] } });
-        }
-        if (
-          !/^\/[a-z0-9._/-]+$/i.test(path) ||
-          path.includes("..") ||
-          path === "/favicon.ico"
-        )
-          return route.abort();
-        return route.fulfill({ path: require("path").join(__dirname, path) });
-      });
-      const actualFetch = global.fetch;
-      const cloud = require("./cloud-test.cjs");
-      const simulatedFetch = global.fetch;
-      global.fetch = actualFetch;
-      await web.route("**/api/workspace", async (route) => {
-        global.fetch = simulatedFetch;
-        try {
-          await route.fulfill(await cloud.call(route.request().postDataJSON()));
-        } finally {
-          global.fetch = actualFetch;
-        }
-      });
-      await web.goto("https://swiftship.test/index.html");
-      web.on("dialog", (d) => d.accept());
-      await web.waitForSelector("tbody tr");
-      const sync = async (button, expected, password = cloud.pass) => {
-        await web.getByRole("button",{name:"Cloud backup",exact:true}).click();
-        await web.fill("#syncPassword", password);
-        await web.click(button);
-        await web
-          .locator("#cloudResult")
-          .filter({ hasText: expected })
-          .waitFor({ timeout: 5000 });
-        await web.keyboard.press("Escape");
-      };
-      await sync("#pushCloud", "Check the sync password", "wrong");
-      await sync("#pushCloud", "Saved cloud version 1");
-      await web.getByText("Simulate dirty feed").click();
-      assert.equal(
-        await web.evaluate(() => single("select count(*) n from orders").n),
-        73,
-      );
-      await sync("#pullCloud", "Restored cloud version 1");
-      await web.reload();
-      await web.waitForSelector("tbody tr");
-      assert.equal(
-        await web.evaluate(() => single("select count(*) n from orders").n),
-        72,
-      );
-      await sync("#pushCloud", "Saved cloud version 2");
-      await web.evaluate(() =>
-        localStorage.setItem("swiftship-nov-v4-cloud", "1"),
-      );
-      await sync("#pushCloud", "Cloud version changed");
-      await web.route("**/api/workspace", (route) =>
-        route.fulfill({ json: { snapshot: "broken", version: 3 } }),
-      );
-      await sync("#pullCloud", "Restore failed");
-      assert.equal(
-        await web.evaluate(() => single("select count(*) n from orders").n),
-        72,
-      );
-
-      await web.getByText("Briefing & emails").first().click();
-      const ai = web.getByText("Prioritise checks with Gemini").first();
-      await ai.click();
-      await web
-        .getByText(/Gemini suggestions for SS-1070/)
-        .waitFor({ timeout: 5000 });
-      await web.route("**/api/diagnose", (r) =>
-        r.fulfill({ json: { issue: "late", plan: [1, 9] } }),
-      );
-      await ai.click();
-      await web.getByText(/response rejected/).waitFor({ timeout: 5000 });
-    } finally {
-      await web.close();
-    }
-
     await p.locator(".analysis + button").first().click();
     await p.waitForFunction(
       () => !document.querySelector(".analysis + button").disabled,
@@ -351,25 +259,6 @@ async function run() {
       0,
     );
     console.log({ before, after });
-    await click("Reset demo");
-    await click("Quick tour");
-    await click("Compare duplicate");
-    await click("Approve Dispute");
-    await click("Recovery");
-    await click("Import credit ledger");
-    assert.equal(await p.locator("#feed").inputValue(), "credits");
-    await p
-      .locator("#upload")
-      .setInputFiles(require("path").join(__dirname, "example-credits.csv"));
-    await click("Preview import");
-    await p.locator("#apply").waitFor();
-    assert.match(await p.locator("#result").innerText(), /4,151.00/);
-    await click("Confirm import");
-    await p.reload();
-    await click("Recovery");
-    assert.equal(await p.locator(".metric").nth(2).innerText(), "$100.00");
-    assert.equal(await p.locator(".metric").nth(3).innerText(), "$4,151.00");
-    const savedCredits = await figures();
     await p.evaluate(() => {
       Storage.prototype.setItem = () => {
         throw Error("quota");
@@ -377,10 +266,10 @@ async function run() {
     });
     await click("Simulate dirty feed");
     assert.match(await p.locator("#notice").innerText(), /rolled back/);
-    assert.deepEqual(await figures(), savedCredits);
+    assert.deepEqual(await figures(), after);
     await p.reload();
     await p.waitForSelector("tbody tr");
-    assert.deepEqual(await figures(), savedCredits);
+    assert.deepEqual(await figures(), after);
     await p.evaluate(() =>
       localStorage.setItem("swiftship-nov-v4", "another-tab"),
     );

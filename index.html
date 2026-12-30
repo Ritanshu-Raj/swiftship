@@ -1,92 +1,31 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>SwiftShip | Operations</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <aside>
-      <div class="brand">
-        <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
-          <path fill="#52e6bf" d="M1 12 39 3 26 37 17 23 33 8 12 20Z" />
-          <path fill="#21b09b" d="M12 20 33 8 17 23 12 32Z" />
-          <path fill="#99ffe3" d="M12 32 17 23 20 28Z" /></svg
-        >SwiftShip
-      </div>
-      <div class="caption">Workspace</div>
-      <nav>
-        <button onclick="show('Overview')">
-          <i data-icon="grid"></i>Overview
-        </button>
-        <button onclick="show('Quarantine')">
-          <i data-icon="box"></i>Quarantine <span id="count"></span>
-        </button>
-        <button onclick="show('Briefing')">
-          <i data-icon="mail"></i>Briefing & emails
-        </button>
-        <button onclick="show('Audit')">
-          <i data-icon="history"></i>Audit log
-        </button>
-        <button onclick="show('Recovery')">
-          <i data-icon="bill"></i>Recovery
-        </button>
-        <button onclick="show('Operations')">
-          <i data-icon="pulse"></i>Action desk
-        </button>
-      </nav>
-      <div class="bottom">
-        <div class="caption">Loaded records</div>
-        <div class="sources"></div>
-        <div class="profile">
-          <span>SS</span>
-          <div>SwiftShip Logistics<small>Demo workspace</small></div>
-        </div>
-      </div>
-    </aside>
-    <main>
-      <header>
-        <span
-          ><i data-icon="layers"></i> Operations <span class="slash">/</span>
-          <strong id="crumb">Overview</strong></span
-        >
-        <div class="row">
-          <button onclick="openImport()">Import data</button
-          ><button onclick="guide()">Quick tour</button
-          ><span class="period"><i data-icon="date"></i> Nov 2026</span
-          ><button class="primary" onclick="simulate()">
-            <i data-icon="pulse"></i>Simulate dirty feed
-          </button>
-        </div>
-      </header>
-      <div class="wrap">
-        <p class="localnote">
-          Synthetic November data · Changes stay local until you save to cloud.
-          Use one tab.
-          <button onclick="openCloud()">Cloud backup</button>
-        </p>
-        <div id="notice" role="status"></div>
-        <div id="page">Opening SQLite…</div>
-        <footer>
-          Simulation • 01 Dec 2026, 00:00 UTC • USD • Manual cloud backup
-          <button onclick="resetDemo()">Reset demo</button>
-        </footer>
-      </div>
-    </main>
-    <dialog>
-      <button class="close" onclick="this.parentNode.close()">Close ×</button>
-      <section id="detail"></section>
-    </dialog>
-    <script src="vendor/sql-wasm-inline.js"></script>
-    <script src="seed.js"></script>
-    <script src="schema.js"></script>
-    <script src="engine.js"></script>
-    <script src="desk.js"></script>
-    <script src="baseline.js"></script>
-    <script src="diagnosis.js"></script>
-    <script src="imports.js"></script>
-    <script src="cloud.js"></script>
-    <script src="app.js"></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10291F">
+  <meta name="description" content="SwiftShip — a logistics reconciliation workspace.">
+  <title>SwiftShip | Operations Intelligence</title>
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="welcome.css">
+</head>
+<body class="welcome">
+  <header class="masthead">
+    <a class="wordmark" href="./" aria-label="SwiftShip home">swiftship<span>.</span></a>
+    <span class="mast-rule" aria-hidden="true"></span>
+  </header>
+  <main class="entrance">
+    <section class="editorial" aria-labelledby="headline">
+      <p class="project-label">SWIFTSHIP / OPERATIONS INTELLIGENCE</p>
+      <h1 id="headline">The hidden cost<br class="desktop-break"> of getting things<br><em>from A to B.</em></h1>
+      <p class="support">A closer look at missed deliveries, disputed invoices and the money lost in between.</p>
+      <a class="enter" href="workspace.html">Enter workspace <span aria-hidden="true">↗</span></a>
+    </section>
+    <figure class="freight">
+      <img src="assets/freight-terminal.webp" alt="Freight truck and warehouse workers at loading docks in warm evening light." width="1600" height="900" fetchpriority="high">
+      <figcaption class="manifest"><span class="manifest-label">SYNTHETIC SAMPLE / ERP</span><span>SS-1070 <span class="mark" aria-hidden="true"></span></span><span>SLA BREACH · $900.00 AT RISK</span></figcaption>
+    </figure>
+  </main>
+  <footer class="attribution">Forward Deployed Engineering · AntBox take-home assignment · Synthetic demonstration</footer>
+</body>
 </html>
