@@ -78,7 +78,7 @@ async function test() {
     assert.notEqual(
       await localDraft(
         c,
-        mock(async (p) => p.split("\n").slice(-2).join(" ")),
+        mock(async (p) => p.split("\n").at(-1)),
       ),
       d.note,
     );
@@ -86,6 +86,38 @@ async function test() {
     db.run("update bills set amount=amount+1 where oid=?", [c.oid]);
     assert.ok(!diagnosis(c).valid);
   }
+  const added = {
+    ...batch.orders[0],
+    id: "NEW-01",
+    state: "Open",
+    due: "2026-11-02",
+    carrier: "Atlas",
+  };
+  insert("orders", added);
+  const c = single(
+    "select * from cases where oid='NEW-01' and kind='SLA breach'",
+  );
+  assert.match(diagnosis(c).summary, /missing scans, invoice/);
+  for (const response of [
+    "Request the carrier’s exception report. $800",
+    "2026-11-03",
+    "SS-1060",
+    "Request an itemised invoice.",
+  ])
+    assert.equal(
+      await localDraft(
+        c,
+        mock(async () => response),
+      ),
+      diagnosis(c).note,
+    );
+  assert.match(
+    await localDraft(
+      c,
+      mock(async (p) => p.split("\n").at(-1)),
+    ),
+    /Suggested follow-up/,
+  );
   console.log(
     "PASS: raw records, rejection reasons, tier rules, breakdowns, grounding and fallback",
   );

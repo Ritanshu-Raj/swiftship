@@ -59,6 +59,7 @@ function csvRecords(text) {
   });
 }
 function parseFeed(source, name, text) {
+  check(Object.hasOwn(columns, source), "Unknown source");
   text = text.replace(/^\uFEFF/, "").trim();
   check(/\.(csv|json)$/i.test(name), "Choose a CSV or JSON file.");
   const list = /\.csv$/i.test(name) ? csvRecords(text) : JSON.parse(text);
@@ -71,7 +72,7 @@ function parseFeed(source, name, text) {
     ...{
       orders: ["carrier_name", "customer"],
       events: ["incident"],
-      bills: [],
+      bills: ["type"],
     }[source],
   ];
   list.forEach((r, i) => {
@@ -195,6 +196,7 @@ function openImport() {
       const f = file.files[0],
         source = feed.value;
       check(f && f.size <= 524288, "Choose a file up to 512 KiB.");
+      result.textContent = "Checking rows and calculating exposure…";
       const text = await f.text();
       if (token !== version) return;
       const list = parseFeed(source, f.name, text),

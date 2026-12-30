@@ -78,9 +78,15 @@ async function run() {
         .count(),
       0,
     );
+    await p.locator("#owner").fill("Finance");
     await click("Approve Dispute");
-    for (const a of ["Escalate", "Mark Resolved"]) {
+    for (const a of ["Escalate"]) {
       await p.locator("tbody button").first().click();
+      assert.equal(await p.locator("#owner").inputValue(), "Finance");
+      assert.equal(
+        await p.getByText("Mark Resolved", { exact: true }).count(),
+        0,
+      );
       await click(a);
     }
 
@@ -119,6 +125,9 @@ async function run() {
         .count(),
       0,
     );
+    await click("Quick tour");
+    await click("Trace a late");
+    await click("Mark Resolved");
     await click("Simulate dirty feed");
     await click("Quarantine");
     await click("Edit & replay");
@@ -127,6 +136,16 @@ async function run() {
     await p.locator("[name=amount]").fill("220 USD");
     await click("Replay record");
     await p.reload();
+    await p.waitForSelector("tbody tr");
+    assert.equal(
+      await p.evaluate(
+        () =>
+          single(
+            "select owner from assignments where ref='Billing overcharge:COPY-68'",
+          ).owner,
+      ),
+      "Finance",
+    );
     await click("Audit log");
     assert.equal(await p.locator("article").count(), 6);
     for (const action of ["Approve Dispute", "Mark Resolved", "Escalate"])
@@ -156,7 +175,12 @@ async function run() {
     assert.equal(await p.locator("#forecast").innerText(), "$0.00");
     assert.equal(await p.locator("#collectable").innerText(), "$3,188.25");
     await click("Simulate interruption");
+    assert.match(await p.locator("#drill").innerText(), /scans withheld/);
     await click("Restore and replay");
+    assert.match(
+      await p.locator("#drill").innerText(),
+      /Verified 266 scans and \$13,058.30/,
+    );
     await p.getByText(/Replay complete/).waitFor();
     await click("Overview");
     await p.setViewportSize({ width: 390, height: 844 });

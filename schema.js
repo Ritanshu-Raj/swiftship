@@ -12,6 +12,7 @@ create table receipts(code text primary key collate nocase, ref text, cents inte
 create index receipt_case on receipts(ref);
 create table claims(id text primary key,oid,requested);
 insert into claims values ('CL-71','SS-1070',90000),('CL-72','SS-1060',85000),('CL-73','SS-9000',17500);
+create table if not exists assignments(ref text primary key, owner text);
 create view timeline as select *,row_number() over(partition by oid order by time desc,id desc) pos,
 min(case when status='Delivered' then time end) over(partition by oid) delivered from events;
 create view ledger as select *,row_number() over(partition by oid order by time,id) seq from bills;
@@ -23,12 +24,15 @@ select t.*,case
  when t.time>t.delivered then 'Movement after delivery'
  when t.status!='Delivered' and t.time=t.delivered then 'Movement at delivery time'
  when t.status='PickedUp' and exists(select 1 from events x where x.oid=t.oid and x.status in ('InTransit','OutForDelivery') and x.time<=t.time) then 'Pickup after dispatch'
+ when t.status='InTransit' and exists(select 1 from events x where x.oid=t.oid and x.status='OutForDelivery' and x.time<t.time) then 'Transit after final dispatch'
  when t.status='InTransit' and exists(select 1 from events x where x.oid=t.oid and x.status='OutForDelivery' and x.time=t.time) then 'Conflicting dispatch scans'
  end issue from timeline t left join orders o on o.id=t.oid;
 create view problems as
-select o.id oid,'SLA breach' kind,value*(case tier when 'Enterprise' then 10 else 5 end)/100 risk,
+select o.id oid,'SLA breach' kind,(value*(case tier when 'Enterprise' then 10 else 5 end)+50)/100 risk,
 case when delivered is null then 'Still open past deadline' else 'Delivered late' end reason,o.id item
 from orders o left join timeline on oid=o.id and pos=1 where state='Open' and coalesce(delivered,'2026-12-01T00:00:00Z')>due
+union all
+select o.id,'Orphan or conflict',0,'No tracking records', 'missing:'||o.id from orders o where state='Open' and not exists(select 1 from events where oid=o.id)
 union all
 select o.id,'Stalled shipment',2500,'No scan for over 48 hours',t.id from orders o join timeline t on o.id=t.oid and pos=1 where state='Open' and delivered is null and time<'2026-11-29T00:00:00Z'
 union all
@@ -39,17 +43,49 @@ from ledger b left join orders o on o.id=b.oid where o.id is null or state='Canc
 union all
 select oid,'Orphan or conflict',0,issue,id from scan_conflicts where issue is not null;
 create view cases as select p.*,coalesce(carrier,'Unknown') carrier,coalesce(tier,'Unknown') tier,
-kind||':'||item ref from problems p left join orders o on oid=o.id;
+kind||':'||case when reason='Unmatched scan' or (kind='Orphan or conflict' and reason not in ('Unmatched invoice','No tracking records')) then 'scan:' else '' end||item ref from problems p left join orders o on oid=o.id;
 create view balances as select *, max(0,risk-paid) outstanding from (
 select c.*,coalesce((select sum(cents) from receipts where ref=c.ref),0) paid,
 exists(select 1 from audit a where a.ref=c.ref and action='Approve Dispute') approved
 from cases c where kind='Billing overcharge');
+create view workflow as select c.*,a.owner,b.outstanding,
+case when b.outstanding=0 then 'Credit confirmed'
+when b.outstanding>0 and last.action in ('Credit confirmed','Mark Resolved') then 'Balance due'
+else coalesce(last.action,'Open') end state
+from cases c left join assignments a using(ref) left join balances b using(ref)
+left join audit last on last.rowid=(select max(rowid) from audit where ref=c.ref and action!='Save note');
 create view recovery as select coalesce(sum(risk),0) gross,coalesce(sum(outstanding),0) remaining,
 coalesce(sum(outstanding) filter(where approved),0) pending,
 coalesce((select sum(cents) from receipts),0) recovered,
-round(100.0*(select sum(cents) from receipts)/nullif(sum(risk),0),1) pct from balances;
+round(100.0*coalesce((select sum(cents) from receipts),0)/nullif(sum(risk),0),1) pct from balances;
 create view refunds as select q.*,o.carrier,c.risk allowance,
 case when o.id is null then 'Find order' when c.risk is null then 'Check eligibility' when q.requested>c.risk then 'Above allowance' else 'Within allowance' end decision
 from claims q left join orders o on o.id=q.oid left join cases c on q.oid=c.oid and c.kind='SLA breach';
 
 `;
+
+function upgradeViews() {
+  if (single("pragma user_version").user_version === 1) return;
+  transaction(() => {
+    // Preserve legacy scan actions when the old reference was unambiguous.
+    db.run(
+      "update audit set ref='Orphan or conflict:scan:'||substr(ref,length('Orphan or conflict:')+1) where ref in (select ref from cases where kind='Orphan or conflict' and reason!='Unmatched invoice' and ref not like 'Orphan or conflict:scan:%' and ref not like 'Orphan or conflict:missing:%' group by ref having count(*)=1) and ref not in (select ref from cases where reason='Unmatched invoice')",
+    );
+    for (const name of [
+      "workflow",
+      "refunds",
+      "recovery",
+      "balances",
+      "cases",
+      "problems",
+      "scan_conflicts",
+      "ledger",
+      "timeline",
+    ])
+      db.run("drop view if exists " + name);
+    db.run(
+      schema.slice(schema.indexOf("create table if not exists assignments")),
+    );
+    db.run("pragma user_version=1");
+  });
+}

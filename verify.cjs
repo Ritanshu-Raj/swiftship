@@ -249,7 +249,19 @@ function verify() {
     postCredit(ref, "REF1", 10000);
     assert.throws(() => postCredit(ref, "ref1", 100));
     assert.throws(() => postCredit(ref, "REF2", 14501));
+    assert.equal(
+      single("select outstanding from workflow where ref=?", [ref]).outstanding,
+      14500,
+    );
+    assert.match(
+      email(single("select * from cases where ref=?", [ref])),
+      /credit of \$145\.00/,
+    );
     postCredit(ref, "REF2", 14500);
+    assert.equal(
+      single("select state from workflow where ref=?", [ref]).state,
+      "Credit confirmed",
+    );
     const bad = single("select * from quarantine where raw like '%BAD-1%'");
     transaction(() =>
       replay(bad, {
@@ -259,6 +271,14 @@ function verify() {
       }),
     );
     assert.equal(single("select recovered from recovery").recovered, 24500);
+    assert.equal(
+      single("select state from workflow where ref=?", [ref]).state,
+      "Balance due",
+    );
+    assert.equal(
+      single("select gross-remaining-recovered n from recovery").n,
+      0,
+    );
     assert.equal(
       single("select outstanding from balances where ref=?", [ref]).outstanding,
       20500,

@@ -993,3 +993,13 @@ input[type="range"] {
     display: none;
   }
 }
+
+:focus-visible {
+  outline: 3px solid #2876c6;
+  outline-offset: 3px;
+}
+.queue small,
+#drill p,
+.analysis {
+  overflow-wrap: anywhere;
+}

@@ -11,8 +11,9 @@ function rows(sql, args = []) {
   }
 }
 const single = (...a) => rows(...a)[0] || {};
+class ValidationError extends Error {}
 function check(ok, msg) {
-  if (!ok) throw Error(msg);
+  if (!ok) throw new ValidationError(msg);
 }
 function stamp(v) {
   check(
@@ -30,17 +31,32 @@ function money(v) {
     "Expected a USD or EUR amount",
   );
   const m = /^(?:(USD|EUR|\$) *)?(\d{1,7})(?:\.(\d\d?))?(?: (USD|EUR))?$/.exec(
-    String(v),
+    String(v).trim(),
   );
   check(m && !(m[1] && m[4]), "Expected USD or EUR with up to two decimals");
   const cents = Number(m[2]) * 100 + Number((m[3] || "").padEnd(2, "0"));
-  return single("select cast(round(? * ? /100.0) as integer) n", [
+  return single("select cast((? * ? + 50)/100 as integer) n", [
     cents,
     (m[1] || m[4]) === "EUR" ? 110 : 100,
   ]).n;
 }
 function normalize(source, r) {
   check(r && typeof r === "object" && !Array.isArray(r), "Expected a record");
+  check(["orders", "events", "bills"].includes(source), "Unknown feed");
+  if (source === "orders")
+    check(typeof r.due === "string", "Expected a promise date");
+  if (source === "bills")
+    check(
+      !r.type || r.type === "charge",
+      "Adjustment or credit requires Finance review. Match it to an approved invoice in Recovery.",
+    );
+  if (source === "events" && r.incident != null)
+    check(
+      typeof r.incident === "string" &&
+        r.incident.length <= 500 &&
+        !/[\r\n]/.test(r.incident),
+      "Use a single incident line up to 500 characters",
+    );
   const key = (v) =>
     check(
       typeof v === "string" && /^[A-Za-z0-9-]{1,48}$/.test(v),
@@ -103,8 +119,12 @@ function insert(source, r) {
     raw = JSON.stringify(r);
   const old = single("select raw from " + source + " where id=?", [r.id]);
   if (old.raw) {
+    const stored = JSON.parse(old.raw);
     check(
-      canonical(JSON.parse(old.raw)) === canonical(r),
+      canonical(normalize(source, stored)) === canonical(values) &&
+        ["customer", "incident"].every(
+          (k) => (stored[k] ?? "") === (r[k] ?? ""),
+        ),
       "ID already exists with different contents",
     );
     return false;
@@ -120,6 +140,11 @@ function insert(source, r) {
   return true;
 }
 function loadBatch(batch) {
+  for (const [k, list] of Object.entries(batch))
+    check(
+      ["orders", "events", "bills"].includes(k) && Array.isArray(list),
+      "Invalid feed or batch",
+    );
   let added = 0,
     duplicates = 0,
     held = 0;
@@ -137,6 +162,7 @@ function loadBatch(batch) {
         }
         insert(source, r) ? added++ : duplicates++;
       } catch (e) {
+        if (!(e instanceof ValidationError)) throw e;
         db.run("insert or ignore into quarantine values(?,?,?)", [
           source,
           JSON.stringify(r),
@@ -156,6 +182,13 @@ function audit(ref, action, detail = "") {
   ]);
 }
 function replay(q, r) {
+  check(
+    single("select 1 ok from quarantine where source=? and raw=?", [
+      q.source,
+      q.raw,
+    ]).ok,
+    "Already replayed. Refresh the queue.",
+  );
   insert(q.source, r);
   db.run("insert or ignore into repaired values(?,?)", [
     q.source,
@@ -181,11 +214,16 @@ const usd = (c) =>
   );
 function evidence(c) {
   const order = single("select * from orders where id=?", [c.oid]);
-  const scans = rows("select * from events where oid=? order by time", [c.oid]);
+  const scans = rows("select * from events where oid=? order by time,id", [
+    c.oid,
+  ]);
   const bills = rows("select * from bills where oid=? order by time,id", [
     c.oid,
   ]);
-  const bill = bills.find((b) => b.id === c.item) || bills[0];
+  const bill =
+    c.kind === "Billing overcharge" || c.reason === "Unmatched invoice"
+      ? bills.find((b) => b.id === c.item)
+      : bills[0];
   const delivered = scans.find((s) => s.status === "Delivered");
   const why =
     {
@@ -258,7 +296,7 @@ We received ${bill.id} on ${readable(bill.time)} for shipment ${c.oid}. The invo
 
 ${c.reason.startsWith("Second") ? "We already have invoice " + evidence(c).bills[0].id + " for this shipment. Could you check whether the second charge was issued in error?" : c.reason.startsWith("Cancelled") ? "Our order record shows this shipment was cancelled." : "The charge exceeds our agreed rate."}
 
-Please confirm a credit of ${usd(c.risk)} or send supporting records within two business days.
+Please confirm a credit of ${usd(single("select outstanding from balances where ref=?", [c.ref]).outstanding ?? c.risk)} or send supporting records within two business days.
 
 SwiftShip Operations`;
   return `Subject: Delivery update for ${c.oid}

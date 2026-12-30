@@ -2,13 +2,13 @@
 
 [Dashboard](https://swiftship-lac.vercel.app/) · [Repository](https://github.com/Ritanshu-Raj/swiftship) · [Customer handover](CUSTOMER_HANDOVER.md) · [Evidence and emails](RECONCILIATION.md)
 
-**[Watch the 2:14 captioned walkthrough](walkthrough.webm)**. Recorded on the previous layout. Action desk now separates recurring savings and one-time collections. Download the WebM if the preview is unavailable.
+**[Watch the 2:12 captioned walkthrough](walkthrough.webm)**. Recorded locally with synthetic data. Download the WebM if the preview is unavailable.
 
 ## Import a sample batch
 
 Use **Import data** in the header. Select a source, download its example and run Preview import. Confirm only after checking the row counts and projected exposure. Each file appends to this browser's synthetic November snapshot. Import history shows elapsed validation time and the number of rows that needed correction. Preview runs inside a rolled-back transaction.
 
-Try [orders](example-orders.csv), then [scans](example-events.csv), then [bills](example-bills.csv). The order initially appears overdue until delivery evidence arrives. The scan file contains a duplicate and a contradictory scan. The invoices add $50 in excess charges and one unreadable amount. Reset demo restores the baseline. Existing demo history from the previous schema stays separate.
+Try [orders](example-orders.csv), then [scans](example-events.csv), then [bills](example-bills.csv). The order initially appears overdue until delivery evidence arrives. The scan file contains a duplicate and a contradictory scan. The invoices add $50 in excess charges and one unreadable amount. Reset demo restores the baseline. The previous v4 browser database is upgraded in memory on load. The next successful save persists the updated views.
 
 Files must be UTF-8 CSV with a header or a JSON array of flat records. Use the sample headers. The importer supports November 2026 UTC timestamps, ISO or DD/MM/YYYY promise dates, Atlas, Beacon and Cobalt, and USD or EUR. Orders also accept carrier_name instead of carrier. Limit each file to 1,000 rows and 512 KiB. File structure errors block the batch. Invalid records go to Quarantine. Unique IDs identify new records. Use synthetic data only.
 
@@ -45,9 +45,9 @@ flowchart LR
   C --> R[Audit log and receipts]
 ```
 
-seed.js creates the feeds in data/. engine.js validates fields, normalises dates and compares IDs and canonical JSON. schema.js defines the views. app.js and desk.js render the results. The bundled sql.js library runs locally. Each origin and browser profile has separate storage. Use one tab. A stale snapshot or failed write triggers rollback. Damaged storage requires an explicit reset. Export before clearing browser data.
+seed.js creates the feeds in data/. engine.js validates fields, normalises dates and compares IDs, normalised fields and optional customer or incident text. schema.js defines the views. app.js and desk.js render the results. The bundled sql.js library runs locally. Each origin and browser profile has separate storage. Use one tab. A stale snapshot or failed write triggers rollback. Damaged storage requires an explicit reset. Export before clearing browser data.
 
-Briefing includes three prewritten AI-assisted explanations, checked against baseline.js. Different evidence uses a database template. The optional browser model can reorder approved text only. No external API or free-form generation is used. Unsupported browsers retain the source evidence.
+Briefing includes three prewritten AI-assisted explanations, checked against baseline.js. Different evidence uses a database template. When an on-device model is already available, it can choose between two follow-up requests for that exception. Other responses are rejected. The model never supplies dates, IDs or amounts. No external API or free-form generation is used. Unsupported browsers retain the source evidence.
 
 ## Run and deploy
 
@@ -55,7 +55,25 @@ Open index.html directly for a quick demo. For consistent browser storage, serve
 
 ## Tests
 
-With Node 24 run `node import-test.cjs`, `node verify.cjs` and `node diagnosis-test.cjs`. The first regenerates the synthetic exports and report. For browser tests install Chrome and run `npm install --no-save playwright@1.66.1` then `node browser-test.cjs`. Set CHANNEL to msedge or firefox for other browsers. Install Playwright Firefox first with `npx playwright install firefox`.
+With Node 24 run `node import-test.cjs`, `node verify.cjs` and `node diagnosis-test.cjs`. The verify command regenerates the synthetic exports and report. For browser tests install Chrome and run `npm install --no-save playwright@1.66.1` then `node browser-test.cjs`. Set CHANNEL to msedge or firefox for other browsers. Install Playwright Firefox first with `npx playwright install firefox`.
+
+## Assignment evidence
+
+| Part | Where to check |
+|---|---|
+| A · Ingestion | Connected data, Import data and Quarantine. Run the same batch twice in verify.cjs. The audit entry retains the original row and its correction. |
+| B · Reconciliation | Overview, filters, ranked categories and three-source detail. See schema.js and RECONCILIATION.md for the rules and totals. |
+| C · Diagnosis | Briefing & emails. Compare the three largest flags to the timestamps, charges and contracts in the report. The carrier request uses the open invoice balance. |
+| D · Handover | CUSTOMER_HANDOVER.md covers priorities, the rollout, both runbooks and day-30 targets. |
+| Stretch | Replay, dirty feed with carrier_name, audit actions, captioned video and optional constrained local follow-up selection. |
+
+## Decisions and limits
+
+- A missing scan history creates a zero-dollar review. There is no start time to establish a 48-hour stall. A late promise still counts. Delivery uses the earliest delivery timestamp. Later movement and repeated deliveries need verification.
+- SLA amounts round half-up to cents. Bare amounts are USD. A bill may include type=charge. Explicit adjustments and credits are held for Finance review. Do not relabel them as charges. Use Recovery for verified credits. Without a transaction type or service reference, a second invoice is a suspected duplicate.
+- The queue marks open delivery gaps for immediate tracing and other balances of $500 or more as high priority. This is a review threshold. Assign a team and save a note to retain ownership. Billing closes at zero balance and can reopen if an earlier invoice changes the charge order.
+- The drill withholds up to 12 recent scans inside a SQL savepoint. It compares counts and gross exposure, retries the batch and rolls back exercise data. Audit results persist. Avoid changing the underlying batch between drill steps.
+- Verified locally with Node 24. All three data suites passed. The browser suite passed in Chrome, Edge and Firefox at widths from 360 to 1440 px. Model acceptance and rejection used test doubles. No installed model or external carrier was required.
 
 ## Limits
 

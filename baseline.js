@@ -6,3 +6,22 @@ const baseline = {
   "SS-1060":
     "SS-1060 • Delivered late\nThe carrier recorded delivery after the promised day.\nCarrier report at 2026-11-13T11:58:00Z: Truck breakdown. Replacement vehicle booked for the next day.\nPromise 2026-11-13T23:59:59Z • Contract $231.00\nDelivered 2026-11-14T18:38:00Z\nLatest Delivered 2026-11-14T18:38:00Z\nINV-2613-83220 • 2026-11-15T09:00:00Z • Invoiced $322.00\nExposure $800.00",
 };
+
+const followUps = {
+  "SLA breach": [
+    "Ask dispatch for proof of delivery.",
+    "Request the carrier’s exception report.",
+  ],
+  "Stalled shipment": [
+    "Request a physical location check.",
+    "Check for delayed scan uploads.",
+  ],
+  "Billing overcharge": [
+    "Request an itemised invoice.",
+    "Ask Finance to verify service authorisation.",
+  ],
+  "Orphan or conflict": [
+    "Check the source order reference.",
+    "Request the original carrier record.",
+  ],
+};

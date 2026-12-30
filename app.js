@@ -36,6 +36,7 @@ function save(reset = false) {
         Uint8Array.from(atob(persisted), (c) => c.charCodeAt(0)),
       );
     else fresh();
+    upgradeViews();
     show(view);
     notice.textContent = blocked
       ? "Changes blocked. Reset the demo to replace damaged data."
@@ -47,6 +48,7 @@ function fresh() {
   db?.close();
   db = new SQL.Database();
   db.run(schema);
+  db.run("pragma user_version=1");
   transaction(() => loadBatch(seed()));
 }
 function resetDemo() {
@@ -96,6 +98,7 @@ function auditDetail(a) {
         esc(JSON.stringify(v, null, 2)) +
         "</pre></details>"
       );
+    if (v.report) return esc(v.report);
     return [
       v.added + " loaded",
       v.duplicates + " duplicates skipped",
@@ -379,9 +382,7 @@ function overview() {
     ),
   );
   cases = rows(
-    "select *,coalesce((select action from audit a where a.ref=cases.ref and action!='Save note' order by rowid desc limit 1),'Open') state from cases" +
-      where +
-      " order by risk desc,ref",
+    "select * from workflow" + where + " order by risk desc,ref",
     all,
   );
   const stats = single(
@@ -410,11 +411,11 @@ function overview() {
     );
     return data;
   }
-  page.innerHTML = `<div class="row title"><h1>Shipment risk</h1><div class="filters">${select("carrier", "carriers")}${select("tier", "tiers")}${select("kind", "exceptions")}<button onclick="clearFilters()">Clear</button></div></div>
+  page.innerHTML = `<div class="row title"><h1>Shipment risk</h1><small>1 Dec 2026 · 00:00 UTC</small><div class="filters">${select("carrier", "carriers")}${select("tier", "tiers")}${select("kind", "exceptions")}<button onclick="clearFilters()">Clear</button></div></div>
 <a class="jump" href="#queue">View exceptions ↓</a><div class="grid">${metric("Total at risk", usd(stats.total), cases.length + " exceptions · gross", "hero")}${metric("SLA breach rate", n ? ((100 * breaches) / n).toFixed(1) + "%" : "—", breaches + " of " + n + " active orders · all types", "clock")}${metric("Overcharges found", stats.bills, usd(stats.excess) + " in flagged charges", "bill")}${metric("Quarantined records", held.length, "Across all feeds · unfiltered", "hold")}</div>
 ${snapshot(chart("kind"), chart("carrier"))}${analytics(chart("kind"), chart("carrier"), stats.total)}
 <article class="queue" id="queue"><div class="row"><h2>Exceptions <span>${cases.length}</span></h2><input aria-label="Search cases" placeholder="Order or invoice ID" oninput="searchQueue(this.value)"><button onclick="exportCases()">Export CSV</button></div><p id="empty" hidden>No matching order or invoice.</p>
-<table><thead><tr><th>Order</th><th>Exception</th><th>Carrier</th><th>Tier</th><th>Workflow</th><th>At risk ↓</th></tr></thead><tbody>${cases.map((c, i) => `<tr onclick="inspectCase(${i})"><td><button>${c.oid}</button></td><td><em style="--tone:${colors[c.kind]}">${c.kind}</em></td><td>${c.carrier}</td><td>${c.tier}</td><td><span class="state">${{ "Mark Resolved": "Resolved", "Approve Dispute": "Approved", Escalate: "Escalated" }[c.state] || c.state}</span></td><td><b>${usd(c.risk)}</b> ${icon("arrow")}</td></tr>`).join("")}</tbody></table>${cases.length ? "" : "No matching exceptions. Clear filters to see all."}</article>`;
+<table><thead><tr><th>Order</th><th>Exception</th><th>Carrier</th><th>Tier</th><th>Workflow</th><th>At risk ↓</th></tr></thead><tbody>${cases.map((c, i) => `<tr onclick="inspectCase(${i})"><td><button>${c.oid}</button></td><td><em style="--tone:${colors[c.kind]}">${c.kind}</em></td><td>${c.carrier}</td><td>${c.tier}</td><td><span class="state">${{ "Mark Resolved": "Resolved", "Approve Dispute": "Approved", Escalate: "Escalated" }[c.state] || c.state}</span><br><small>${esc(c.owner || "Unassigned")} · ${priority(c)}</small></td><td><b>${usd(c.risk)}</b> ${icon("arrow")}</td></tr>`).join("")}</tbody></table>${cases.length ? "" : "No matching exceptions. Clear filters to see all."}</article>`;
 }
 function download(name, body) {
   const link = document.createElement("a");
@@ -471,6 +472,16 @@ function exportCases() {
       .filter((c, i) => !document.querySelectorAll("tbody tr")[i].hidden)
       .map(({ risk, ...c }) => ({ ...c, exposure_usd: usd(risk) })),
   );
+}
+function priority(c) {
+  if (c.state === "Mark Resolved" || c.outstanding === 0) return "Closed";
+  if (
+    c.kind === "Stalled shipment" ||
+    c.reason === "Still open past deadline" ||
+    c.reason === "No tracking records"
+  )
+    return "Trace now";
+  return (c.outstanding ?? c.risk) >= 50000 ? "High · $500+" : "Review";
 }
 function inspectCase(i) {
   const c = cases[i],
@@ -555,12 +566,18 @@ function inspectCase(i) {
     `<h2>${c.oid} / ${c.kind}</h2><h1>${usd(c.risk)} at risk</h1>
  <strong>${esc(c.reason)}</strong> · ${esc(note.split("\n").find((line) => line.startsWith("Carrier report")) ? humanText(note.split("\n").find((line) => line.startsWith("Carrier report"))) : note.split("\n")[1])}<p class="math">${basis(c, order)}</p><p>${next[c.kind]}</p>
  <div class="grid">${panel("Order", order.raw ? [order] : [], erp)}${panel("Tracking · UTC", scans, timeline)}${panel("Billing", bills, invoices)}</div>
- <div class="row"><input id="owner" aria-label="Assigned team" placeholder="Assigned team" maxlength="60"><input id="notes" aria-label="Case notes" placeholder="Notes or credit reference" maxlength="180"></div>
+ <p class="analysis">${esc(diagnosis(c).summary)}</p><button onclick="tryLocal(this,'${c.ref}')">Suggest a follow-up on device</button>
+<div class="row"><input id="owner" aria-label="Assigned team" placeholder="Assigned team" maxlength="60"><input id="notes" aria-label="Case notes" placeholder="Notes or credit reference" maxlength="180"></div>
+  ${balance.outstanding > 0 ? "<p>Billing closes when the balance reaches zero.</p>" : ""}
   ${balance.paid ? "<p>Posted credits: " + usd(balance.paid) + " · Remaining: " + usd(balance.outstanding) + "</p>" : ""}
  <div class="row controls">${actions
    .slice(0, 4)
    .map((a, j) =>
-     j === 0 && (credited || c.kind !== "Billing overcharge")
+     (j === 0 &&
+       (credited || balance.approved || c.kind !== "Billing overcharge")) ||
+     (j === 1 &&
+       (balance.outstanding != null || c.state === "Mark Resolved")) ||
+     (j === 2 && (credited || c.state === "Escalate"))
        ? ""
        : `<button onclick="act(${i},${j})">${a}</button>`,
    )
@@ -568,6 +585,7 @@ function inspectCase(i) {
  ${c.kind === "Billing overcharge" && !credited && history.some((a) => a.action === "Approve Dispute") ? `<label>Credit in USD · ${usd(balance.outstanding)} left <input id="credit" type="number" min="0.01" step="0.01" value="${(balance.outstanding / 100).toFixed(2)}"></label><button class="primary" onclick="act(${i},4)">Record credit</button>` : ""}</div>
  <div class="error" role="alert"></div>
  ${history.map((a) => "<p>" + esc(a.action) + " · " + a.at + "<br>" + esc(a.detail) + "</p>").join("")}`;
+  $("#owner").value = c.owner || "";
   modal.showModal();
 }
 const actions = [
@@ -593,14 +611,17 @@ function act(i, j) {
       return;
     }
   } else {
-    if (j === 3 && !note && !owner) {
-      $(".error").textContent = "Add an owner or note.";
+    if (j === 3 && !note && owner === (c.owner || "")) {
+      $(".error").textContent = "Change the owner or enter a note.";
       return;
     }
-    audit(
-      c.ref,
-      actions[j],
-      [owner, note, c.reason].filter(Boolean).join(" · "),
+    audit(c.ref, actions[j], [note, c.reason].filter(Boolean).join(" · "));
+  }
+  if (owner !== (c.owner || "")) {
+    db.run("insert or replace into assignments values(?,?)", [c.ref, owner]);
+    db.run(
+      "update audit set detail=detail||? where rowid=(select max(rowid) from audit where ref=?)",
+      [" · Assigned: " + (owner || "unassigned"), c.ref],
     );
   }
   modal.close();
@@ -705,6 +726,15 @@ function guide() {
     "<p>For a feed failure, click Simulate dirty feed and open Quarantine. In the newest bill, change $? to 220 USD. Replay it, then check Audit log.</p>";
   modal.showModal();
 }
+function draftFor(kind) {
+  const c = single(
+    "select * from workflow where kind=? and coalesce(outstanding,risk)>0 and state!='Mark Resolved' order by coalesce(outstanding,risk) desc,ref limit 1",
+    [kind],
+  );
+  return c.ref
+    ? email(c)
+    : "No open " + kind.toLowerCase() + " requiring a message.";
+}
 function briefing() {
   const top = rows("select * from cases order by risk desc,ref limit 3");
   page.innerHTML =
@@ -713,9 +743,7 @@ function briefing() {
       .map(
         (c) =>
           "<article>" +
-          (diagnosis(c).valid
-            ? `<small>Reviewed summary · evidence matched</small><p class="analysis">${esc(diagnosis(c).summary)}</p><button onclick="tryLocal(this,'${c.ref}')">Reorder approved wording on device</button>`
-            : "<small>Database summary</small>") +
+          `<small>${diagnosis(c).valid ? "Reviewed summary · evidence matched" : "Database summary"}</small><p class="analysis">${esc(diagnosis(c).summary)}</p><button onclick="tryLocal(this,'${c.ref}')">Suggest a follow-up on device</button>` +
           "<pre>" +
           esc(humanText(evidence(c).note)) +
           "</pre></article>",
@@ -724,17 +752,7 @@ function briefing() {
     '</div><h2>Ready to send</h2><div class="grid">' +
     ["Billing overcharge", "SLA breach"]
       .map(
-        (kind) =>
-          "<article><pre>" +
-          esc(
-            email(
-              single(
-                "select * from cases where kind=? order by risk desc,ref limit 1",
-                [kind],
-              ),
-            ),
-          ) +
-          "</pre></article>",
+        (kind) => "<article><pre>" + esc(draftFor(kind)) + "</pre></article>",
       )
       .join("") +
     "</div>";
@@ -756,7 +774,8 @@ initSqlJs()
           single("pragma quick_check").quick_check === "ok",
           "Invalid database",
         );
-        rows("select * from cases limit 1");
+        upgradeViews();
+        rows("select * from workflow limit 1");
         rows("select * from audit limit 1");
       } catch {
         db = null;
