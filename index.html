@@ -1,31 +1,97 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10291F">
-  <meta name="description" content="SwiftShip — a logistics reconciliation workspace.">
+
+  <meta name="description"
+    content="SwiftShip — a logistics reconciliation workspace connecting ERP, carrier tracking and invoices.">
+
   <title>SwiftShip | Operations Intelligence</title>
+
   <link rel="stylesheet" href="assets/fonts.css">
   <link rel="stylesheet" href="welcome.css">
 </head>
+
 <body class="welcome">
+
   <header class="masthead">
-    <a class="wordmark" href="./" aria-label="SwiftShip home">swiftship<span>.</span></a>
-    <span class="mast-rule" aria-hidden="true"></span>
+    <a class="wordmark" href="./" aria-label="SwiftShip home">
+      swiftship<span>.</span>
+    </a>
+
+    <span class="mast-label">
+      Logistics Reconciliation
+    </span>
   </header>
+
   <main class="entrance">
-    <section class="editorial" aria-labelledby="headline">
-      <p class="project-label">SWIFTSHIP / OPERATIONS INTELLIGENCE</p>
-      <h1 id="headline">The hidden cost<br class="desktop-break"> of getting things<br><em>from A to B.</em></h1>
-      <p class="support">A closer look at missed deliveries, disputed invoices and the money lost in between.</p>
-      <a class="enter" href="workspace.html">Enter workspace <span aria-hidden="true">↗</span></a>
-    </section>
+
     <figure class="freight">
-      <img src="assets/freight-terminal.webp" alt="Freight truck and warehouse workers at loading docks in warm evening light." width="1600" height="900" fetchpriority="high">
-      <figcaption class="manifest"><span class="manifest-label">SYNTHETIC SAMPLE / ERP</span><span>SS-1070 <span class="mark" aria-hidden="true"></span></span><span>SLA BREACH · $900.00 AT RISK</span></figcaption>
+      <img
+        src="assets/freight-terminal.webp"
+        alt="Freight truck at a logistics warehouse loading dock."
+        width="1600"
+        height="900"
+        fetchpriority="high">
+
+      <figcaption class="manifest">
+        <span class="manifest-label">
+          SYNTHETIC SAMPLE / ERP
+        </span>
+
+        <span>SS-1070</span>
+        <span>SLA BREACH · $900.00 AT RISK</span>
+      </figcaption>
     </figure>
+
+    <section class="editorial" aria-labelledby="headline">
+
+      <p class="project-label">
+        SWIFTSHIP / OPERATIONS INTELLIGENCE
+      </p>
+
+      <h1 id="headline">
+        The hidden cost<br>
+        of getting things<br>
+        <em>from A to B.</em>
+      </h1>
+
+      <p class="support">
+        A closer look at missed deliveries,
+        disputed invoices and the money lost
+        in between.
+      </p>
+
+      <div class="action-area">
+
+        <a class="enter"
+           href="workspace.html"
+           aria-describedby="workspace-description">
+
+          Enter workspace
+
+          <span aria-hidden="true">↗</span>
+
+        </a>
+
+        <p id="workspace-description"
+           class="workspace-description">
+          Open the logistics reconciliation dashboard
+          to investigate orders, carrier events and invoices.
+        </p>
+
+      </div>
+
+    </section>
+
   </main>
-  <footer class="attribution">Forward Deployed Engineering · AntBox take-home assignment · Synthetic demonstration</footer>
+
+  <footer class="attribution">
+    Forward Deployed Engineering · AntBox take-home assignment ·
+    Synthetic demonstration
+  </footer>
+
 </body>
 </html>
