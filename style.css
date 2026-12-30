@@ -1093,3 +1093,35 @@ input[type="range"] {accent-color:var(--evergreen)}
 nav button {color:#D8DECE}
 nav .active {color:var(--ivory)}
 :focus-visible {outline-color:#8B7446}
+
+/* November financial review */
+#loss,#priority,.batchHistory {margin:16px 0;padding:20px;background:var(--paper);border:1px solid var(--line);border-radius:8px;min-width:0}
+.impactTotals,.worklist,.impactBody {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.impactTotals {background:var(--forest);color:var(--ivory);padding:16px;border-radius:6px;font-size:13px}
+.impactTotals strong {display:block;font-size:clamp(18px,2vw,28px);overflow-wrap:anywhere}
+.impactTotals div:last-child strong {color:#e4cf9c}
+.impactBody {grid-template-columns:1.15fr 1fr;gap:28px}
+.impactBody h3 {font-size:15px;margin:6px 0 10px}
+.fall {display:grid;grid-template-columns:132px 1fr minmax(88px,auto);align-items:center;gap:8px;font-size:13px;min-height:32px}
+.fall div {height:14px;background:#ecece3;position:relative}
+.fall i {position:absolute;height:100%;border-radius:2px}
+.fall b,.batchLine b {text-align:right}
+.nextFix,.worklist button {display:grid;width:100%;text-align:left;gap:4px;white-space:normal;height:auto;padding:10px;overflow-wrap:anywhere}
+.nextFix {margin:5px 0;font-size:13px}
+.nextFix strong,.worklist strong {color:var(--evergreen)}
+.benchmark {background:#e5eadf;padding:12px 14px;border-left:3px solid var(--moss);font-size:13px}
+#loss summary,#priority summary {font-weight:bold;color:var(--evergreen)}
+.batchScroll {max-height:240px;overflow:auto}
+.batchLine {display:grid;grid-template-columns:2fr repeat(4,1fr);min-width:610px;gap:8px;border-bottom:1px solid var(--line);font-size:13px;align-items:center;padding:9px}
+.batchLine:first-child {position:sticky;top:0;background:#e5eadf}
+.batchLine:first-child b:first-child {text-align:left}
+.batchLine small {display:block}
+.batchLine span {overflow-wrap:anywhere}
+@media(max-width:1100px){.impactBody {grid-template-columns:100%;gap:12px}}
+@media(max-width:680px){
+ #loss,#priority,.batchHistory {padding:12px}
+ .impactTotals,.worklist {grid-template-columns:100%}
+ .impactTotals div {display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .fall {grid-template-columns:1fr auto;gap:3px;margin:10px 0}
+ .fall div {grid-row:2;grid-column:1/-1;height:9px}
+}

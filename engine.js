@@ -208,13 +208,13 @@ function replay(q, r) {
     ]).ok,
     "Already replayed. Refresh the queue.",
   );
-  insert(q.source, r);
+  const accepted = insert(q.source, r);
   db.run("insert or ignore into repaired values(?,?)", [
     q.source,
     canonical(JSON.parse(q.raw)),
   ]);
   db.run("delete from quarantine where source=? and raw=?", [q.source, q.raw]);
-  audit(r.id, "Replayed", JSON.stringify({ before: q, after: r }));
+  audit(r.id, "Replayed", JSON.stringify({ before: q, after: r, added: +accepted, duplicates: +!accepted, held: 0 }));
 }
 function transaction(fn) {
   db.run("begin");

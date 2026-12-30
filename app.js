@@ -111,7 +111,7 @@ function simulateArrival() {
   const result = transaction(() => {
     const orders = waiting.map(({oid}) => ({...seed().orders[0], id:oid}));
     const counts = loadBatch({orders});
-    audit("Delayed ERP", "Matched", orders.map(o => o.id).join(", "));
+    audit("Delayed ERP", "Matched", JSON.stringify({...counts, orders:orders.map(o=>o.id)}));
     return counts;
   });
   if (!save()) return;
@@ -197,6 +197,7 @@ function show(name) {
   if (name === "Briefing") briefing();
   if (name === "Operations") desk();
   extras(name);
+  if (name === "Audit" || name === "Quarantine") $("h1").insertAdjacentHTML("afterend",batchHistory());
   if (name === "Recovery") receipts();
   document
     .querySelectorAll("nav button")
@@ -407,6 +408,92 @@ function snapshot(types, carriers) {
   return `<section class="insight"><div>${first ? "<strong>" + first.label + " · " + usd(first.amount) + "</strong> &nbsp; " + fixes[first.label] + ". " + (lead.label === "Unknown" ? "Unmatched records" : lead.label) + " has the highest exposure in this view (" + usd(lead.amount) + ")." : "No cases match this selection."}</div>
  <details><summary>How risk is calculated</summary><p>The brief estimates $18,000 per month, including spreadsheet work. This sample measures shipment exposure only. No labour hours or rates were provided. The difference is not a measure of labour costs.</p><p>November demo assumptions · USD at 1 Dec 2026, 00:00 UTC</p><ul><li>Late or overdue orders cost 10% of order value for Enterprise and 5% for Standard. Cancelled orders are excluded.</li><li>Above $1 in excess charges, count the full difference. Count a second bill, cancelled shipment charge or unmatched invoice at face value.</li><li>After 48 hours of tracking silence, allow $25 for tracing. This can apply alongside a service credit. Conflicting scans alone add $0.</li><li>€1 = $1.10. Gross exposure stays fixed when credits are posted. See Recovery for confirmed credits.</li></ul></details></section>`;
 }
+function priorityQueue() {
+  const ranked = cases.map((c,i) => {
+    const due = c.reason === "Still open past deadline";
+    const amount = c.outstanding ?? c.risk;
+    const rank = due && c.tier === "Enterprise" ? (amount >= 50000 ? 0 : 1)
+      : due ? 2 : amount >= 50000 ? 3 : 4;
+    return {c,i,rank,amount};
+  }).filter(({c}) => priority(c) !== "Closed")
+    .sort((a,b) => a.rank-b.rank || b.amount-a.amount || a.i-b.i);
+  const item = ({c,i,amount}) => `<button onclick="inspectCase(${i})">
+    <strong>${esc(c.oid)} · ${usd(amount)}</strong>
+    <span>${esc(c.tier)} · ${esc(c.reason)}</span>
+    <small>${esc(c.owner || "Unassigned")} · ${priority(c)}</small></button>`;
+  return `<article id="priority"><h2>Priority queue · ${ranked.length} open</h2>
+    <p>Overdue Enterprise orders first, starting at $500+ exposure. Other overdue orders follow, then remaining cases by outstanding value.</p>
+    <div class="worklist">${ranked.slice(0,3).map(item).join("") || "No open cases in this selection."}</div>
+    ${ranked.length>3 ? `<details><summary>View ${ranked.length-3} more</summary><div class="worklist">${ranked.slice(3).map(item).join("")}</div></details>` : ""}</article>`;
+}
+
+function impactPanel(scope,args,totals) {
+  const groups = rows(scope + `select kind,sum(risk) gross,sum(risk-applied) net
+    from exposure group by kind order by net desc,kind`,args);
+  const actions = {
+    "SLA breach":["Dispatch","Trace overdue orders and review late deliveries with carriers"],
+    "Billing overcharge":["Finance","Verify rates and challenge duplicate or cancelled charges"],
+    "Orphan or conflict":["Data Operations","Match unlinked invoices before releasing payment"],
+    "Stalled shipment":["Dispatch","Request a location and the next scan time"]
+  };
+  const {gross,credited,net} = totals;
+  const delta = single("select 1800000-coalesce(sum(risk),0) gap from cases").gap;
+  const steps = rows(scope + `, amounts as (select kind,sum(risk) value from exposure group by kind)
+    select kind,value,sum(value) over(order by value desc,kind) finish from amounts order by value desc,kind`,args);
+  function step(name,amount,start,tone) {
+    const percent = n => 100*n/(gross || 1);
+    return `<div class="fall"><span>${name}</span><div aria-hidden="true"><i style="left:${percent(start)}%;width:${percent(amount)}%;background:${tone}"></i></div><b>${tone==="var(--moss)" && amount?"−":""}${usd(amount)}</b></div>`;
+  }
+  const metrics = [["Gross exposure",gross],["Recorded credits",credited],["Remaining exposure",net]];
+  return `<article id="loss"><div class="row"><h2>Financial impact</h2><small>Current filters · USD · ${totals.orders} order references</small></div>
+    <div class="impactTotals">${metrics.map(([label,value])=>`<div>${label}<strong>${usd(value)}</strong></div>`).join("")}</div>
+    <div class="impactBody"><section><h3>Loss waterfall</h3>
+    ${steps.map(s=>step(s.kind,s.value,s.finish-s.value,colors[s.kind])).join("")}
+    ${step("Gross",gross,0,"var(--evergreen)")}${step("Credits",credited,net,"var(--moss)")}${step("Remaining",net,0,"var(--forest)")}
+    </section><section><h3>Top 3 fixes by remaining exposure</h3>
+    ${groups.filter(g=>g.net>0).slice(0,3).map(({kind,net},i)=>`<button class="nextFix" onclick="focusChart('kind','${kind}')"><strong>${i+1}. ${actions[kind][0]} · ${usd(net)}</strong><span>${actions[kind][1]} →</span></button>`).join("") || "No remaining dollar exposure."}
+    </section></div>
+    <p class="benchmark"><strong>$18,000 monthly estimate · All feeds</strong><br>
+    November gross exposure is ${usd(1800000-delta)}, ${delta===0?"equal to the estimate":usd(Math.abs(delta))+(delta>0?" below":" above")+" the estimate"}. The estimate includes spreadsheet work. The difference is unexplained and cannot be booked as labour cost or savings. Actual losses require Finance verification.</p>`;
+}
+
+// Historical counts come from durable audit entries. Never infer a missing replay outcome.
+function batchHistory() {
+  const log = rows("select rowid, * from audit where action in ('Simulated','Imported','Retried','Matched','Replayed') order by rowid desc");
+  const entries = log.map(a=>{
+    let v;
+    try { v=JSON.parse(a.detail); } catch { v={}; }
+    if (a.action==="Matched" && !Number.isInteger(v.added)) {
+      const count=a.detail.split(", ").filter(Boolean).length;
+      v={added:count,duplicates:0,held:0};
+    }
+    const counts=[v.added,v.duplicates,v.held];
+    const total=counts.every(Number.isInteger) ? counts.reduce((s,n)=>s+n,0) : 1;
+    return [a.action+" · "+a.ref,readable(a.at),v.received??total,...counts];
+  });
+  entries.push(["November sample","Initial load",...initialCounts()]);
+  return `<section class="batchHistory"><h2>Batch ingestion history</h2>
+    <p>Committed batches only. Retries count each submission. A dash indicates an older correction without a recorded outcome.</p>
+    <div class="batchScroll"><div class="batchLine"><b>Batch · UTC</b><b>Received</b><b>Accepted</b><b>Duplicates</b><b>Rejected</b></div>
+    ${entries.map(([label,at,...nums])=>`<div class="batchLine"><span>${esc(label)}<small>${esc(at)}</small></span>${nums.map(n=>`<b>${n??"—"}</b>`).join("")}</div>`).join("")}</div></section>`;
+}
+let originalCounts;
+function initialCounts() {
+  if (!originalCounts) {
+    const prior=db;
+    try {
+      db=new SQL.Database();
+      db.run(schema);
+      const batch=seed(), r=loadBatch(batch);
+      originalCounts=[Object.values(batch).flat().length,r.added,r.duplicates,r.held];
+    } finally {
+      if (db!==prior) db.close();
+      db=prior;
+    }
+  }
+  return originalCounts;
+}
+
 function lossBreakdown(where, args) {
   // Aggregate receipts once per case before joining. Keep all amounts in cents.
   const scope = `with selected as (select * from cases ${where}),
@@ -428,14 +515,12 @@ function lossBreakdown(where, args) {
     "No scan for over 48 hours":"Estimated tracing cost",
     "Unmatched invoice":"Unmatched invoices under review"
   };
-  return `<section class="insight" id="loss">
-    <details><summary>Loss calculation · <strong>${usd(totals.net)}</strong> remaining exposure</summary>
-    <p>November 2026 · Current filters · ${totals.orders} distinct order references. Table search only narrows the queue.</p>
+  return impactPanel(scope,args,totals) + `<details><summary>Loss calculation by reason</summary>
     ${lines.map(r=>`<div class="row"><span>${esc(labels[r.reason] || r.reason)} (${r.n})</span><strong>${usd(r.amount)}</strong></div>`).join("") || "<p>No matching exceptions.</p>"}
     <hr><p>Gross exposure ${usd(totals.gross)} − recorded billing credits ${usd(totals.credited)} = <strong>${usd(totals.net)} remaining</strong></p>
     <p>Actual loss is unconfirmed. Finance must verify penalties paid, disputed invoices and staff costs. Approvals alone do not reduce exposure. Refund claims may overlap with SLA credits and are excluded.</p>
     <p>The $18,000 monthly estimate includes spreadsheet work. Use Action desk to estimate labour separately from measured time.</p>
-    </details></section>`;
+    </details></article>`;
 }
 function overview() {
   const { carrier, tier, kind } = filters,
@@ -480,8 +565,8 @@ function overview() {
   }
   page.innerHTML = `<div class="row title"><h1>Shipment risk</h1><small>1 Dec 2026 · 00:00 UTC</small><div class="filters">${select("carrier", "carriers")}${select("tier", "tiers")}${select("kind", "exceptions")}<button onclick="clearFilters()">Clear</button></div></div>
 <a class="jump" href="#queue">View exceptions ↓</a><div class="grid">${metric("Total at risk", usd(stats.total), cases.length + " exceptions · gross", "hero")}${metric("SLA breach rate", n ? ((100 * breaches) / n).toFixed(1) + "%" : "—", breaches + " of " + n + " active orders · all types", "clock")}${metric("Overcharges found", stats.bills, usd(stats.excess) + " in flagged charges", "bill")}${metric("Quarantined records", held.length, "Across all feeds · unfiltered", "hold")}</div>
-${snapshot(chart("kind"), chart("carrier"))}${lossBreakdown(where, all)}${analytics(chart("kind"), chart("carrier"), stats.total)}
-<article class="queue" id="queue"><div class="row"><h2>Exceptions <span>${cases.length}</span></h2><input aria-label="Search cases" placeholder="Order or invoice ID" oninput="searchQueue(this.value)"><button onclick="exportCases()">Export CSV</button></div><p id="empty" hidden>No matching order or invoice.</p>
+${lossBreakdown(where, all)}${snapshot(chart("kind"), chart("carrier"))}${analytics(chart("kind"), chart("carrier"), stats.total)}
+${priorityQueue()}<article class="queue" id="queue"><div class="row"><h2>Exceptions <span>${cases.length}</span></h2><input aria-label="Search cases" placeholder="Order or invoice ID" oninput="searchQueue(this.value)"><button onclick="exportCases()">Export CSV</button></div><p id="empty" hidden>No matching order or invoice.</p>
 <table><thead><tr><th>Order</th><th>Exception</th><th>Carrier</th><th>Tier</th><th>Workflow</th><th>At risk ↓</th></tr></thead><tbody>${cases.map((c, i) => `<tr onclick="inspectCase(${i})"><td><button>${c.oid}</button></td><td><em style="--tone:${colors[c.kind]}">${c.kind}</em></td><td>${c.carrier}</td><td>${c.tier}</td><td><span class="state">${{ "Mark Resolved": "Resolved", "Approve Dispute": "Approved", Escalate: "Escalated" }[c.state] || c.state}</span><br><small>${esc(c.owner || "Unassigned")} · ${priority(c)}</small></td><td><b>${usd(c.risk)}</b> ${icon("arrow")}</td></tr>`).join("")}</tbody></table>${cases.length ? "" : "No matching exceptions. Clear filters to see all."}</article>`;
 }
 function download(name, body) {
