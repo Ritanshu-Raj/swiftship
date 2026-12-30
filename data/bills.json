@@ -1,0 +1,476 @@
+[
+  {
+    "id": "INV-1",
+    "order": "SS-1001",
+    "time": "2026-11-04T09:00:00Z",
+    "amount": "EUR 190.00"
+  },
+  {
+    "id": "INV-2",
+    "order": "SS-1002",
+    "time": "2026-11-05T09:00:00Z",
+    "amount": "210 USD"
+  },
+  {
+    "id": "INV-3",
+    "order": "SS-1003",
+    "time": "2026-11-06T09:00:00Z",
+    "amount": "215 USD"
+  },
+  {
+    "id": "INV-4",
+    "order": "SS-1004",
+    "time": "2026-11-07T09:00:00Z",
+    "amount": "220 USD"
+  },
+  {
+    "id": "INV-5",
+    "order": "SS-1005",
+    "time": "2026-11-08T09:00:00Z",
+    "amount": "225 USD"
+  },
+  {
+    "id": "INV-6",
+    "order": "SS-1006",
+    "time": "2026-11-09T09:00:00Z",
+    "amount": "355 USD"
+  },
+  {
+    "id": "INV-7",
+    "order": "SS-1007",
+    "time": "2026-11-10T09:00:00Z",
+    "amount": "235 USD"
+  },
+  {
+    "id": "INV-8",
+    "order": "SS-1008",
+    "time": "2026-11-11T09:00:00Z",
+    "amount": "240 USD"
+  },
+  {
+    "id": "INV-9",
+    "order": "SS-1009",
+    "time": "2026-11-12T09:00:00Z",
+    "amount": "245 USD"
+  },
+  {
+    "id": "INV-10",
+    "order": "SS-1010",
+    "time": "2026-11-13T09:00:00Z",
+    "amount": "250 USD"
+  },
+  {
+    "id": "INV-11",
+    "order": "SS-1011",
+    "time": "2026-11-14T09:00:00Z",
+    "amount": "255 USD"
+  },
+  {
+    "id": "INV-12",
+    "order": "SS-1012",
+    "time": "2026-11-15T09:00:00Z",
+    "amount": "385 USD"
+  },
+  {
+    "id": "INV-13",
+    "order": "SS-1013",
+    "time": "2026-11-16T09:00:00Z",
+    "amount": "265 USD"
+  },
+  {
+    "id": "INV-14",
+    "order": "SS-1014",
+    "time": "2026-11-17T09:00:00Z",
+    "amount": "270 USD"
+  },
+  {
+    "id": "INV-15",
+    "order": "SS-1015",
+    "time": "2026-11-18T09:00:00Z",
+    "amount": "275 USD"
+  },
+  {
+    "id": "INV-16",
+    "order": "SS-1016",
+    "time": "2026-11-19T09:00:00Z",
+    "amount": "280 USD"
+  },
+  {
+    "id": "INV-17",
+    "order": "SS-1017",
+    "time": "2026-11-20T09:00:00Z",
+    "amount": "285 USD"
+  },
+  {
+    "id": "COPY-17",
+    "order": "SS-1017",
+    "time": "2026-11-20T10:00:00Z",
+    "amount": "285 USD"
+  },
+  {
+    "id": "INV-18",
+    "order": "SS-1018",
+    "time": "2026-11-21T09:00:00Z",
+    "amount": "415 USD"
+  },
+  {
+    "id": "INV-19",
+    "order": "SS-1019",
+    "time": "2026-11-22T09:00:00Z",
+    "amount": "295 USD"
+  },
+  {
+    "id": "INV-20",
+    "order": "SS-1020",
+    "time": "2026-11-23T09:00:00Z",
+    "amount": "300 USD"
+  },
+  {
+    "id": "INV-21",
+    "order": "SS-1021",
+    "time": "2026-11-24T09:00:00Z",
+    "amount": "305 USD"
+  },
+  {
+    "id": "INV-22",
+    "order": "SS-1022",
+    "time": "2026-11-25T09:00:00Z",
+    "amount": "310 USD"
+  },
+  {
+    "id": "INV-23",
+    "order": "SS-1023",
+    "time": "2026-11-26T09:00:00Z",
+    "amount": "315 USD"
+  },
+  {
+    "id": "INV-24",
+    "order": "SS-1024",
+    "time": "2026-11-03T09:00:00Z",
+    "amount": "445 USD"
+  },
+  {
+    "id": "INV-25",
+    "order": "SS-1025",
+    "time": "2026-11-04T09:00:00Z",
+    "amount": "325 USD"
+  },
+  {
+    "id": "INV-26",
+    "order": "SS-1026",
+    "time": "2026-11-05T09:00:00Z",
+    "amount": "330 USD"
+  },
+  {
+    "id": "INV-27",
+    "order": "SS-1027",
+    "time": "2026-11-06T09:00:00Z",
+    "amount": "335 USD"
+  },
+  {
+    "id": "INV-28",
+    "order": "SS-1028",
+    "time": "2026-11-07T09:00:00Z",
+    "amount": "340 USD"
+  },
+  {
+    "id": "INV-29",
+    "order": "SS-1029",
+    "time": "2026-11-08T09:00:00Z",
+    "amount": "345 USD"
+  },
+  {
+    "id": "INV-30",
+    "order": "SS-1030",
+    "time": "2026-11-09T09:00:00Z",
+    "amount": "475 USD"
+  },
+  {
+    "id": "INV-31",
+    "order": "SS-1031",
+    "time": "2026-11-10T09:00:00Z",
+    "amount": "355 USD"
+  },
+  {
+    "id": "INV-32",
+    "order": "SS-1032",
+    "time": "2026-11-11T09:00:00Z",
+    "amount": "360 USD"
+  },
+  {
+    "id": "INV-33",
+    "order": "SS-1033",
+    "time": "2026-11-12T09:00:00Z",
+    "amount": "365 USD"
+  },
+  {
+    "id": "INV-34",
+    "order": "SS-1034",
+    "time": "2026-11-13T09:00:00Z",
+    "amount": "370 USD"
+  },
+  {
+    "id": "COPY-34",
+    "order": "SS-1034",
+    "time": "2026-11-13T10:00:00Z",
+    "amount": "370 USD"
+  },
+  {
+    "id": "INV-35",
+    "order": "SS-1035",
+    "time": "2026-11-14T09:00:00Z",
+    "amount": "375 USD"
+  },
+  {
+    "id": "INV-36",
+    "order": "SS-1036",
+    "time": "2026-11-15T09:00:00Z",
+    "amount": "505 USD"
+  },
+  {
+    "id": "INV-37",
+    "order": "SS-1037",
+    "time": "2026-11-16T09:00:00Z",
+    "amount": "385 USD"
+  },
+  {
+    "id": "INV-38",
+    "order": "SS-1038",
+    "time": "2026-11-17T09:00:00Z",
+    "amount": "390 USD"
+  },
+  {
+    "id": "INV-39",
+    "order": "SS-1039",
+    "time": "2026-11-18T09:00:00Z",
+    "amount": "395 USD"
+  },
+  {
+    "id": "INV-40",
+    "order": "SS-1040",
+    "time": "2026-11-19T09:00:00Z",
+    "amount": "400 USD"
+  },
+  {
+    "id": "INV-41",
+    "order": "SS-1041",
+    "time": "2026-11-20T09:00:00Z",
+    "amount": "405 USD"
+  },
+  {
+    "id": "INV-42",
+    "order": "SS-1042",
+    "time": "2026-11-21T09:00:00Z",
+    "amount": "535 USD"
+  },
+  {
+    "id": "INV-43",
+    "order": "SS-1043",
+    "time": "2026-11-22T09:00:00Z",
+    "amount": "415 USD"
+  },
+  {
+    "id": "INV-44",
+    "order": "SS-1044",
+    "time": "2026-11-23T09:00:00Z",
+    "amount": "420 USD"
+  },
+  {
+    "id": "INV-45",
+    "order": "SS-1045",
+    "time": "2026-11-24T09:00:00Z",
+    "amount": "425 USD"
+  },
+  {
+    "id": "INV-46",
+    "order": "SS-1046",
+    "time": "2026-11-25T09:00:00Z",
+    "amount": "430 USD"
+  },
+  {
+    "id": "INV-47",
+    "order": "SS-1047",
+    "time": "2026-11-26T09:00:00Z",
+    "amount": "435 USD"
+  },
+  {
+    "id": "INV-48",
+    "order": "SS-1048",
+    "time": "2026-11-03T09:00:00Z",
+    "amount": "565 USD"
+  },
+  {
+    "id": "INV-49",
+    "order": "SS-1049",
+    "time": "2026-11-04T09:00:00Z",
+    "amount": "445 USD"
+  },
+  {
+    "id": "INV-50",
+    "order": "SS-1050",
+    "time": "2026-11-05T09:00:00Z",
+    "amount": "450 USD"
+  },
+  {
+    "id": "INV-51",
+    "order": "SS-1051",
+    "time": "2026-11-06T09:00:00Z",
+    "amount": "455 USD"
+  },
+  {
+    "id": "COPY-51",
+    "order": "SS-1051",
+    "time": "2026-11-06T10:00:00Z",
+    "amount": "455 USD"
+  },
+  {
+    "id": "INV-52",
+    "order": "SS-1052",
+    "time": "2026-11-07T09:00:00Z",
+    "amount": "460 USD"
+  },
+  {
+    "id": "INV-53",
+    "order": "SS-1053",
+    "time": "2026-11-08T09:00:00Z",
+    "amount": "465 USD"
+  },
+  {
+    "id": "INV-54",
+    "order": "SS-1054",
+    "time": "2026-11-09T09:00:00Z",
+    "amount": "595 USD"
+  },
+  {
+    "id": "INV-55",
+    "order": "SS-1055",
+    "time": "2026-11-10T09:00:00Z",
+    "amount": "475 USD"
+  },
+  {
+    "id": "INV-56",
+    "order": "SS-1056",
+    "time": "2026-11-11T09:00:00Z",
+    "amount": "480 USD"
+  },
+  {
+    "id": "INV-57",
+    "order": "SS-1057",
+    "time": "2026-11-12T09:00:00Z",
+    "amount": "485 USD"
+  },
+  {
+    "id": "INV-58",
+    "order": "SS-1058",
+    "time": "2026-11-13T09:00:00Z",
+    "amount": "490 USD"
+  },
+  {
+    "id": "INV-59",
+    "order": "SS-1059",
+    "time": "2026-11-14T09:00:00Z",
+    "amount": "495 USD"
+  },
+  {
+    "id": "INV-60",
+    "order": "SS-1060",
+    "time": "2026-11-15T09:00:00Z",
+    "amount": "625 USD"
+  },
+  {
+    "id": "INV-61",
+    "order": "SS-1061",
+    "time": "2026-11-16T09:00:00Z",
+    "amount": "505 USD"
+  },
+  {
+    "id": "INV-62",
+    "order": "SS-1062",
+    "time": "2026-11-17T09:00:00Z",
+    "amount": "510 USD"
+  },
+  {
+    "id": "INV-63",
+    "order": "SS-1063",
+    "time": "2026-11-18T09:00:00Z",
+    "amount": "515 USD"
+  },
+  {
+    "id": "INV-64",
+    "order": "SS-1064",
+    "time": "2026-11-19T09:00:00Z",
+    "amount": "520 USD"
+  },
+  {
+    "id": "INV-65",
+    "order": "SS-1065",
+    "time": "2026-11-20T09:00:00Z",
+    "amount": "525 USD"
+  },
+  {
+    "id": "INV-66",
+    "order": "SS-1066",
+    "time": "2026-11-21T09:00:00Z",
+    "amount": "655 USD"
+  },
+  {
+    "id": "INV-67",
+    "order": "SS-1067",
+    "time": "2026-11-22T09:00:00Z",
+    "amount": "535 USD"
+  },
+  {
+    "id": "INV-68",
+    "order": "SS-1068",
+    "time": "2026-11-23T09:00:00Z",
+    "amount": "540 USD"
+  },
+  {
+    "id": "COPY-68",
+    "order": "SS-1068",
+    "time": "2026-11-23T10:00:00Z",
+    "amount": "540 USD"
+  },
+  {
+    "id": "INV-69",
+    "order": "SS-1069",
+    "time": "2026-11-24T09:00:00Z",
+    "amount": "545 USD"
+  },
+  {
+    "id": "INV-70",
+    "order": "SS-1070",
+    "time": "2026-11-25T09:00:00Z",
+    "amount": "550 USD"
+  },
+  {
+    "id": "INV-71",
+    "order": "SS-1071",
+    "time": "2026-11-26T09:00:00Z",
+    "amount": "555 USD"
+  },
+  {
+    "id": "INV-72",
+    "order": "SS-1072",
+    "time": "2026-11-03T09:00:00Z",
+    "amount": "685 USD"
+  },
+  {
+    "id": "INV-1",
+    "order": "SS-1001",
+    "time": "2026-11-04T09:00:00Z",
+    "amount": "EUR 190.00"
+  },
+  {
+    "id": "INV-X",
+    "order": "SS-9000",
+    "time": "2026-11-07T09:00:00Z",
+    "amount": "220 USD"
+  },
+  {
+    "id": "INV-BAD",
+    "order": "SS-1005",
+    "time": "2026-11-08T09:00:00Z",
+    "amount": "??"
+  }
+]

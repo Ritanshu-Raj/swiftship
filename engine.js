@@ -1,0 +1,218 @@
+﻿let db;
+function rows(sql, args = []) {
+  const s = db.prepare(sql);
+  try {
+    s.bind(args);
+    const result = [];
+    while (s.step()) result.push(s.getAsObject());
+    return result;
+  } finally {
+    s.free();
+  }
+}
+const single = (...a) => rows(...a)[0] || {};
+function check(ok, msg) {
+  if (!ok) throw Error(msg);
+}
+function stamp(v) {
+  check(
+    typeof v === "string" &&
+      /^2026-11-\d\dT\d\d:\d\d:\d\dZ$/.test(v) &&
+      Number.isFinite(Date.parse(v)) &&
+      new Date(v).toISOString() === v.replace("Z", ".000Z"),
+    "Expected a valid November 2026 UTC timestamp",
+  );
+  return v;
+}
+function money(v) {
+  const m = /^(?:(USD|EUR|\$) *)?(\d{1,7})(?:\.(\d\d?))?(?: (USD|EUR))?$/.exec(
+    String(v),
+  );
+  check(m && !(m[1] && m[4]), "Expected USD or EUR with up to two decimals");
+  const cents = Number(m[2]) * 100 + Number((m[3] || "").padEnd(2, "0"));
+  return single("select cast(round(? * ? /100.0) as integer) n", [
+    cents,
+    (m[1] || m[4]) === "EUR" ? 110 : 100,
+  ]).n;
+}
+function normalize(source, r) {
+  const key = (v) =>
+    check(
+      typeof v === "string" && /^[A-Za-z0-9-]{1,48}$/.test(v),
+      "Invalid or missing identifier",
+    );
+  key(r?.id);
+  if (source === "orders") {
+    const carrier = r.carrier ?? r.carrier_name;
+    check(
+      ["Atlas", "Beacon", "Cobalt"].includes(carrier),
+      "Missing or unsupported carrier",
+    );
+    check(["Standard", "Enterprise"].includes(r.tier), "Invalid customer tier");
+    check(["Open", "Cancelled"].includes(r.state), "Invalid ERP state");
+    const due = String(r.due).replace(/^(\d\d)\/(\d\d)\/(\d{4})$/, "$3-$2-$1");
+    return [
+      r.id,
+      carrier,
+      r.tier,
+      stamp(due + "T23:59:59Z"),
+      money(r.rate),
+      money(r.value),
+      r.state,
+    ];
+  }
+  key(r.order);
+  if (source === "events") {
+    check(
+      [
+        "PickedUp",
+        "InTransit",
+        "Delayed",
+        "OutForDelivery",
+        "Delivered",
+      ].includes(r.status),
+      "Unrecognized tracking status",
+    );
+    return [r.id, r.order, r.status, stamp(r.time)];
+  }
+  return [r.id, r.order, stamp(r.time), money(r.amount)];
+}
+function insert(source, r) {
+  check(["orders", "events", "bills"].includes(source), "Unknown feed");
+  const values = normalize(source, r),
+    raw = JSON.stringify(r);
+  const old = single("select raw from " + source + " where id=?", [r.id]);
+  if (old.raw) {
+    check(old.raw === raw, "ID already exists with different contents");
+    return false;
+  }
+  db.run(
+    "insert into " +
+      source +
+      " values(" +
+      values.map(() => "?").join(",") +
+      ",?)",
+    [...values, raw],
+  );
+  return true;
+}
+function loadBatch(batch) {
+  let added = 0,
+    duplicates = 0,
+    held = 0;
+  for (const [source, list] of Object.entries(batch))
+    for (const r of list) {
+      try {
+        insert(source, r) ? added++ : duplicates++;
+      } catch (e) {
+        db.run("insert or ignore into quarantine values(?,?,?)", [
+          source,
+          JSON.stringify(r),
+          e.message,
+        ]);
+        held++;
+      }
+    }
+  return { added, duplicates, held };
+}
+function audit(ref, action, detail = "") {
+  db.run("insert into audit values(?,?,?,?)", [
+    ref,
+    action,
+    new Date().toISOString(),
+    detail,
+  ]);
+}
+function replay(q, r) {
+  check(insert(q.source, r), "Identical record already loaded");
+  db.run("delete from quarantine where source=? and raw=?", [q.source, q.raw]);
+  audit(r.id, "Replayed", JSON.stringify({ before: q, after: r }));
+}
+function transaction(fn) {
+  db.run("begin");
+  try {
+    const result = fn();
+    db.run("commit");
+    return result;
+  } catch (e) {
+    db.run("rollback");
+    throw e;
+  }
+}
+const usd = (c) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
+    c / 100,
+  );
+function evidence(c) {
+  const order = single("select * from orders where id=?", [c.oid]);
+  const scans = rows("select * from events where oid=? order by time", [c.oid]);
+  const bills = rows("select * from bills where oid=? order by time,id", [
+    c.oid,
+  ]);
+  const bill = bills.find((b) => b.id === c.item) || bills[0];
+  const delivered = scans.find((s) => s.status === "Delivered");
+  const why =
+    {
+      "Still open past deadline":
+        "The promise expired without a delivery scan. The delay cause needs carrier confirmation.",
+      "Delivered late": "The carrier recorded delivery after the promised day.",
+      "Cancelled shipment": "The carrier billed an order marked cancelled.",
+      "Second bill for one shipment":
+        "The ledger already contains a charge for this shipment.",
+      "Above contract":
+        "The charge exceeds the agreed rate and the $1.00 tolerance.",
+      "No scan for over 48 hours":
+        "Tracking stopped before delivery. Check the feed and physical location.",
+      "Movement after delivery":
+        "The feed shows movement after a delivery scan. Verify proof of delivery.",
+    }[c.reason] || c.reason;
+  const incident = scans.find((s) => JSON.parse(s.raw).incident);
+  const note = [
+    c.oid + " • " + c.reason,
+    why,
+    ...(incident
+      ? [
+          "Carrier report at " +
+            incident.time +
+            ": " +
+            JSON.parse(incident.raw).incident,
+        ]
+      : []),
+    order.due
+      ? "Promise " + order.due + " • Contract " + usd(order.rate)
+      : "No matching ERP contract",
+    delivered
+      ? "Delivered " + delivered.time
+      : "No delivery recorded as of 2026-12-01T00:00:00Z",
+    scans.length
+      ? "Latest " + scans.at(-1).status + " " + scans.at(-1).time
+      : "No scans",
+    bill
+      ? bill.id + " • " + bill.time + " • Invoiced " + usd(bill.amount)
+      : "No bill",
+    "Exposure " + usd(c.risk),
+  ].join("\n");
+  return { order, scans, bills, bill, delivered, note };
+}
+function email(c) {
+  const { order, bill, delivered } = evidence(c);
+  if (c.kind === "Billing overcharge")
+    return `Subject: Review requested for ${bill.id} / ${c.oid}
+
+Hello ${c.carrier} billing team,
+
+Please review ${bill.id}, dated ${bill.time}, for ${c.oid}. We see a charge of ${usd(bill.amount)} against a contracted rate of ${usd(order.rate)}. Our review flagged the following issue: ${c.reason.toLowerCase()}. ${c.reason.startsWith("Second") ? "The first invoice was " + evidence(c).bills[0].id + "." : ""}
+
+Please confirm a credit of ${usd(c.risk)} or send supporting records within two business days. We will keep the disputed amount under review until we hear back.
+
+SwiftShip Operations`;
+  return `Subject: Delivery update for ${c.oid}
+
+Hello,
+
+We’re sorry we missed the promised delivery window ending ${order.due} for ${c.oid}. ${delivered ? "Our carrier recorded delivery at " + delivered.time + ". Please tell us if the shipment has not arrived." : "We have no confirmed delivery scan. We will ask " + c.carrier + " to verify the shipment’s location."}
+
+We will follow up within one business day with ${delivered ? "the outcome of our service credit review" : "a status update and any revised delivery time"}.
+
+SwiftShip Operations`;
+}

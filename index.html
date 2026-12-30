@@ -1,0 +1,41 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SwiftShip | Operations</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="row">
+        <strong><i>↗</i> SwiftShip</strong
+        ><span>Operations &nbsp; / &nbsp; November 2026</span
+        ><button onclick="simulate()">＋ Simulate dirty feed</button>
+      </div>
+    </header>
+    <main>
+      <nav class="row">
+        <button onclick="show('Overview')">Overview</button
+        ><button onclick="show('Quarantine')">Quarantine</button
+        ><button onclick="show('Briefing')">Briefing & emails</button
+        ><button onclick="show('Audit')">Audit log</button>
+      </nav>
+      <div id="notice" role="status"></div>
+      <div id="page">Opening SQLite…</div>
+      <footer>
+        Simulation • 01 Dec 2026, 00:00 UTC • USD • Changes stay in this browser
+        <button onclick="resetDemo()">Reset demo</button>
+      </footer>
+    </main>
+    <dialog>
+      <button class="close" onclick="this.parentNode.close()">Close ×</button>
+      <section id="detail"></section>
+    </dialog>
+    <script src="vendor/sql-wasm-inline.js"></script>
+    <script src="seed.js"></script>
+    <script src="schema.js"></script>
+    <script src="engine.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

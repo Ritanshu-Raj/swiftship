@@ -1,0 +1,668 @@
+[
+  {
+    "id": "SS-1001",
+    "carrier": "Beacon",
+    "tier": "Standard",
+    "due": "2026-11-02",
+    "rate": "$205.00",
+    "value": 2100,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1002",
+    "carrier": "Cobalt",
+    "tier": "Enterprise",
+    "due": "03/11/2026",
+    "rate": "$210.00",
+    "value": 2200,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1003",
+    "carrier": "Atlas",
+    "tier": "Standard",
+    "due": "2026-11-04",
+    "rate": "$215.00",
+    "value": 2300,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1004",
+    "carrier": "Beacon",
+    "tier": "Enterprise",
+    "due": "05/11/2026",
+    "rate": "$220.00",
+    "value": 2400,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1005",
+    "carrier": "Cobalt",
+    "tier": "Standard",
+    "due": "2026-11-06",
+    "rate": "$225.00",
+    "value": 2500,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1006",
+    "carrier": "Atlas",
+    "tier": "Enterprise",
+    "due": "07/11/2026",
+    "rate": "$230.00",
+    "value": 2600,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1007",
+    "carrier": "Beacon",
+    "tier": "Standard",
+    "due": "2026-11-08",
+    "rate": "$235.00",
+    "value": 2700,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1008",
+    "carrier": "Cobalt",
+    "tier": "Enterprise",
+    "due": "09/11/2026",
+    "rate": "$240.00",
+    "value": 2800,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1009",
+    "carrier": "Atlas",
+    "tier": "Standard",
+    "due": "2026-11-10",
+    "rate": "$245.00",
+    "value": 2900,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1010",
+    "carrier": "Beacon",
+    "tier": "Enterprise",
+    "due": "11/11/2026",
+    "rate": "$250.00",
+    "value": 3000,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1011",
+    "carrier": "Cobalt",
+    "tier": "Standard",
+    "due": "2026-11-12",
+    "rate": "$255.00",
+    "value": 3100,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1012",
+    "carrier": "Atlas",
+    "tier": "Enterprise",
+    "due": "13/11/2026",
+    "rate": "$260.00",
+    "value": 3200,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1013",
+    "carrier": "Beacon",
+    "tier": "Standard",
+    "due": "2026-11-14",
+    "rate": "$265.00",
+    "value": 3300,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1014",
+    "carrier": "Cobalt",
+    "tier": "Enterprise",
+    "due": "15/11/2026",
+    "rate": "$270.00",
+    "value": 3400,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1015",
+    "carrier": "Atlas",
+    "tier": "Standard",
+    "due": "2026-11-16",
+    "rate": "$275.00",
+    "value": 3500,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1016",
+    "carrier": "Beacon",
+    "tier": "Enterprise",
+    "due": "17/11/2026",
+    "rate": "$280.00",
+    "value": 3600,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1017",
+    "carrier": "Cobalt",
+    "tier": "Standard",
+    "due": "2026-11-18",
+    "rate": "$285.00",
+    "value": 3700,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1018",
+    "carrier": "Atlas",
+    "tier": "Enterprise",
+    "due": "19/11/2026",
+    "rate": "$290.00",
+    "value": 3800,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1019",
+    "carrier": "Beacon",
+    "tier": "Standard",
+    "due": "2026-11-20",
+    "rate": "$295.00",
+    "value": 3900,
+    "state": "Cancelled"
+  },
+  {
+    "id": "SS-1020",
+    "carrier": "Cobalt",
+    "tier": "Enterprise",
+    "due": "21/11/2026",
+    "rate": "$300.00",
+    "value": 4000,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1021",
+    "carrier": "Atlas",
+    "tier": "Standard",
+    "due": "2026-11-22",
+    "rate": "$305.00",
+    "value": 4100,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1022",
+    "carrier": "Beacon",
+    "tier": "Enterprise",
+    "due": "23/11/2026",
+    "rate": "$310.00",
+    "value": 4200,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1023",
+    "carrier": "Cobalt",
+    "tier": "Standard",
+    "due": "2026-11-24",
+    "rate": "$315.00",
+    "value": 4300,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1024",
+    "carrier": "Atlas",
+    "tier": "Enterprise",
+    "due": "01/11/2026",
+    "rate": "$320.00",
+    "value": 4400,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1025",
+    "carrier": "Beacon",
+    "tier": "Standard",
+    "due": "2026-11-02",
+    "rate": "$325.00",
+    "value": 4500,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1026",
+    "carrier": "Cobalt",
+    "tier": "Enterprise",
+    "due": "03/11/2026",
+    "rate": "$330.00",
+    "value": 4600,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1027",
+    "carrier": "Atlas",
+    "tier": "Standard",
+    "due": "2026-11-04",
+    "rate": "$335.00",
+    "value": 4700,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1028",
+    "carrier": "Beacon",
+    "tier": "Enterprise",
+    "due": "05/11/2026",
+    "rate": "$340.00",
+    "value": 4800,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1029",
+    "carrier": "Cobalt",
+    "tier": "Standard",
+    "due": "2026-11-06",
+    "rate": "$345.00",
+    "value": 4900,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1030",
+    "carrier": "Atlas",
+    "tier": "Enterprise",
+    "due": "07/11/2026",
+    "rate": "$350.00",
+    "value": 5000,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1031",
+    "carrier": "Beacon",
+    "tier": "Standard",
+    "due": "2026-11-08",
+    "rate": "$355.00",
+    "value": 5100,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1032",
+    "carrier": "Cobalt",
+    "tier": "Enterprise",
+    "due": "09/11/2026",
+    "rate": "$360.00",
+    "value": 5200,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1033",
+    "carrier": "Atlas",
+    "tier": "Standard",
+    "due": "2026-11-10",
+    "rate": "$365.00",
+    "value": 5300,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1034",
+    "carrier": "Beacon",
+    "tier": "Enterprise",
+    "due": "11/11/2026",
+    "rate": "$370.00",
+    "value": 5400,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1035",
+    "carrier": "Cobalt",
+    "tier": "Standard",
+    "due": "2026-11-12",
+    "rate": "$375.00",
+    "value": 5500,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1036",
+    "carrier": "Atlas",
+    "tier": "Enterprise",
+    "due": "13/11/2026",
+    "rate": "$380.00",
+    "value": 5600,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1037",
+    "carrier": "Beacon",
+    "tier": "Standard",
+    "due": "2026-11-14",
+    "rate": "$385.00",
+    "value": 5700,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1038",
+    "carrier": "Cobalt",
+    "tier": "Enterprise",
+    "due": "15/11/2026",
+    "rate": "$390.00",
+    "value": 5800,
+    "state": "Cancelled"
+  },
+  {
+    "id": "SS-1039",
+    "carrier": "Atlas",
+    "tier": "Standard",
+    "due": "2026-11-16",
+    "rate": "$395.00",
+    "value": 5900,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1040",
+    "carrier": "Beacon",
+    "tier": "Enterprise",
+    "due": "17/11/2026",
+    "rate": "$400.00",
+    "value": 6000,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1041",
+    "carrier": "Cobalt",
+    "tier": "Standard",
+    "due": "2026-11-18",
+    "rate": "$405.00",
+    "value": 6100,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1042",
+    "carrier": "Atlas",
+    "tier": "Enterprise",
+    "due": "19/11/2026",
+    "rate": "$410.00",
+    "value": 6200,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1043",
+    "carrier": "Beacon",
+    "tier": "Standard",
+    "due": "2026-11-20",
+    "rate": "$415.00",
+    "value": 6300,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1044",
+    "carrier": "Cobalt",
+    "tier": "Enterprise",
+    "due": "21/11/2026",
+    "rate": "$420.00",
+    "value": 6400,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1045",
+    "carrier": "Atlas",
+    "tier": "Standard",
+    "due": "2026-11-22",
+    "rate": "$425.00",
+    "value": 6500,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1046",
+    "carrier": "Beacon",
+    "tier": "Enterprise",
+    "due": "23/11/2026",
+    "rate": "$430.00",
+    "value": 6600,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1047",
+    "carrier": "Cobalt",
+    "tier": "Standard",
+    "due": "2026-11-24",
+    "rate": "$435.00",
+    "value": 6700,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1048",
+    "carrier": "Atlas",
+    "tier": "Enterprise",
+    "due": "01/11/2026",
+    "rate": "$440.00",
+    "value": 6800,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1049",
+    "carrier": "Beacon",
+    "tier": "Standard",
+    "due": "2026-11-02",
+    "rate": "$445.00",
+    "value": 6900,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1050",
+    "carrier": "Cobalt",
+    "tier": "Enterprise",
+    "due": "03/11/2026",
+    "rate": "$450.00",
+    "value": 7000,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1051",
+    "carrier": "Atlas",
+    "tier": "Standard",
+    "due": "2026-11-04",
+    "rate": "$455.00",
+    "value": 7100,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1052",
+    "carrier": "Beacon",
+    "tier": "Enterprise",
+    "due": "05/11/2026",
+    "rate": "$460.00",
+    "value": 7200,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1053",
+    "carrier": "Cobalt",
+    "tier": "Standard",
+    "due": "2026-11-06",
+    "rate": "$465.00",
+    "value": 7300,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1054",
+    "carrier": "Atlas",
+    "tier": "Enterprise",
+    "due": "07/11/2026",
+    "rate": "$470.00",
+    "value": 7400,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1055",
+    "carrier": "Beacon",
+    "tier": "Standard",
+    "due": "2026-11-08",
+    "rate": "$475.00",
+    "value": 7500,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1056",
+    "carrier": "Cobalt",
+    "tier": "Enterprise",
+    "due": "09/11/2026",
+    "rate": "$480.00",
+    "value": 7600,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1057",
+    "carrier": "Atlas",
+    "tier": "Standard",
+    "due": "2026-11-10",
+    "rate": "$485.00",
+    "value": 7700,
+    "state": "Cancelled"
+  },
+  {
+    "id": "SS-1058",
+    "carrier": "Beacon",
+    "tier": "Enterprise",
+    "due": "11/11/2026",
+    "rate": "$490.00",
+    "value": 7800,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1059",
+    "carrier": "Cobalt",
+    "tier": "Standard",
+    "due": "2026-11-12",
+    "rate": "$495.00",
+    "value": 7900,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1060",
+    "carrier": "Atlas",
+    "tier": "Enterprise",
+    "due": "13/11/2026",
+    "rate": "$500.00",
+    "value": 8000,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1061",
+    "carrier": "Beacon",
+    "tier": "Standard",
+    "due": "2026-11-14",
+    "rate": "$505.00",
+    "value": 8100,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1062",
+    "carrier": "Cobalt",
+    "tier": "Enterprise",
+    "due": "15/11/2026",
+    "rate": "$510.00",
+    "value": 8200,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1063",
+    "carrier": "Atlas",
+    "tier": "Standard",
+    "due": "2026-11-16",
+    "rate": "$515.00",
+    "value": 8300,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1064",
+    "carrier": "Beacon",
+    "tier": "Enterprise",
+    "due": "17/11/2026",
+    "rate": "$520.00",
+    "value": 8400,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1065",
+    "carrier": "Cobalt",
+    "tier": "Standard",
+    "due": "2026-11-18",
+    "rate": "$525.00",
+    "value": 8500,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1066",
+    "carrier": "Atlas",
+    "tier": "Enterprise",
+    "due": "19/11/2026",
+    "rate": "$530.00",
+    "value": 8600,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1067",
+    "carrier": "Beacon",
+    "tier": "Standard",
+    "due": "2026-11-20",
+    "rate": "$535.00",
+    "value": 8700,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1068",
+    "carrier": "Cobalt",
+    "tier": "Enterprise",
+    "due": "21/11/2026",
+    "rate": "$540.00",
+    "value": 8800,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1069",
+    "carrier": "Atlas",
+    "tier": "Standard",
+    "due": "2026-11-22",
+    "rate": "$545.00",
+    "value": 8900,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1070",
+    "carrier": "Beacon",
+    "tier": "Enterprise",
+    "due": "23/11/2026",
+    "rate": "$550.00",
+    "value": 9000,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1071",
+    "carrier": "Cobalt",
+    "tier": "Standard",
+    "due": "2026-11-24",
+    "rate": "$555.00",
+    "value": 9100,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1072",
+    "carrier": "Atlas",
+    "tier": "Enterprise",
+    "due": "01/11/2026",
+    "rate": "$560.00",
+    "value": 9200,
+    "state": "Open"
+  },
+  {
+    "id": "SS-1001",
+    "carrier": "Beacon",
+    "tier": "Standard",
+    "due": "2026-11-02",
+    "rate": "$205.00",
+    "value": 2100,
+    "state": "Open"
+  },
+  {
+    "id": "SS-2000",
+    "carrier": "",
+    "tier": "Standard",
+    "due": "2026-11-04",
+    "rate": "$215.00",
+    "value": 2300,
+    "state": "Open"
+  }
+]
