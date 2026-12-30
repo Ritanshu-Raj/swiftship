@@ -1,33 +1,112 @@
-:root{--forest:#10291F;--evergreen:#214936;--moss:#788E72;--ivory:#F4F1E7;--champagne:#C3AE83;--ink:#202820}
-*{box-sizing:border-box}
-html,body{margin:0;min-width:0}
-body.welcome{min-height:100vh;min-height:100svh;background:var(--forest);color:var(--ivory);font:400 15px/1.6 Manrope,Arial,sans-serif;display:grid;grid-template-rows:auto 1fr auto}
-.masthead{height:76px;padding:0 clamp(24px,4.2vw,72px);display:flex;align-items:center;gap:36px;border-bottom:1px solid #c3ae8336}
-.wordmark{color:var(--ivory);text-decoration:none;font-size:28px;font-weight:700;letter-spacing:-1.7px;line-height:1}
-.wordmark span{color:var(--champagne)}
-.mast-rule{flex:1;height:1px;background:linear-gradient(90deg,#c3ae8340,transparent)}
-.entrance{min-height:0;display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);align-items:stretch;padding:clamp(18px,3vh,34px) clamp(24px,4.2vw,72px);gap:clamp(20px,3vw,48px)}
-.editorial{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-width:0;padding:clamp(14px,3vh,34px) 0}
-.project-label{font:400 11px/1.6 "IBM Plex Mono",monospace;letter-spacing:.10em;color:var(--champagne);margin:0 0 clamp(20px,4vh,44px)}
-h1{font:400 clamp(56px,6.5vw,108px)/.97 "Instrument Serif",Georgia,serif;letter-spacing:-.025em;margin:0;text-wrap:initial}
-h1 em{font-weight:400;color:var(--champagne)}
-.support{font-size:clamp(14px,1.2vw,18px);max-width:390px;line-height:1.7;color:#e1e1d3;margin:clamp(22px,4vh,40px) 0 0}
-.enter{display:inline-flex;align-items:center;justify-content:space-between;gap:36px;min-height:52px;margin-top:clamp(22px,4vh,40px);padding:13px 21px;background:var(--ivory);color:var(--forest);font-weight:700;text-decoration:none;border:1px solid var(--ivory);border-radius:3px;transition:background .2s,color .2s}
-.enter span{font-size:20px;line-height:1;transition:transform .2s}
-.enter:hover{background:var(--champagne);border-color:var(--champagne)}
-.enter:hover span{transform:translate(2px,-2px)}
-:focus-visible{outline:2px solid var(--champagne);outline-offset:5px}
-.freight{position:relative;min-height:0;margin:0;border:1px solid #c3ae8352;isolation:isolate;overflow:hidden;background:var(--evergreen)}
-.freight img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:64% 50%}
-.freight::after{content:"";position:absolute;inset:50% 0 0;background:linear-gradient(0deg,#10291f72,transparent);pointer-events:none}
-.manifest{position:absolute;right:20px;bottom:20px;z-index:1;display:grid;gap:4px;padding:13px 16px;background:#10291fe8;color:var(--ivory);border:1px solid #c3ae8377;font:400 11px/1.4 "IBM Plex Mono",monospace;letter-spacing:.02em}
-.manifest-label{color:var(--champagne);font-size:10px}.mark{display:inline-block;width:7px;height:7px;border:1px solid var(--champagne);transform:rotate(45deg);margin-left:6px}
-.attribution{border-top:1px solid #c3ae8336;padding:16px clamp(24px,4.2vw,72px);font-size:11px;color:#c7cebd;letter-spacing:.025em}
-@media(min-width:901px) and (max-height:760px){.masthead{height:57px}.entrance{padding-block:14px}.editorial{padding-block:6px}.project-label{margin-bottom:20px}h1{font-size:clamp(52px,6vw,86px)}.support,.enter{margin-top:20px}.attribution{padding-block:11px}}
-@media(min-width:901px) and (min-height:761px){.entrance{min-height:0}}
-@media(max-width:900px){.masthead{height:64px}.entrance{grid-template-columns:1fr;gap:28px;padding-block:26px}.editorial{padding:10px 0 0}.desktop-break{display:none}h1{font-size:clamp(54px,9.8vw,85px);text-wrap:initial;max-width:680px}.project-label{margin-bottom:24px}.support,.enter{margin-top:22px}.freight{min-height:0;aspect-ratio:16/9}.freight img{object-position:center}.attribution{padding-block:14px}}
-@media(max-width:490px){.masthead{height:58px}.wordmark{font-size:25px}.entrance{padding:23px 20px;gap:24px}.editorial{padding:0}.project-label{font-size:10px;letter-spacing:.045em;margin-bottom:18px}h1{font-size:clamp(45px,12vw,60px);line-height:1.01}.support{font-size:14px;line-height:1.55;margin-top:17px}.enter{min-height:47px;margin-top:20px;padding:10px 17px}.freight{aspect-ratio:4/3}.manifest{bottom:10px;right:10px;font-size:9px;padding:8px 10px}.manifest-label{font-size:9px}.attribution{font-size:10px;padding:13px 20px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-
-@media(min-width:901px) and (min-height:600px){body.welcome{height:100svh}.entrance{min-height:0}.editorial{min-height:0}}
-@media(min-width:901px) and (max-width:1100px){h1{font-size:clamp(48px,5.8vw,64px)}}
+:root {
+  --forest: #10291f;
+  --ivory: #f4f1e7;
+  --champagne: #e5cc9e;
+  --space: clamp(16px, 3vh, 34px);
+  --gutter: clamp(16px, 6vw, 120px);
+}
+* { box-sizing: border-box }
+body.welcome {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  background: var(--forest);
+  color: var(--ivory);
+  font: 400 15px/1.55 Manrope, Arial, sans-serif;
+}
+.welcome::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #051c16da, transparent 25%),
+    linear-gradient(105deg, #06291fc2, #09291f26 72%, #09291f44),
+    url("assets/freight-terminal.webp") center / cover no-repeat;
+}
+.entrance {
+  display: grid;
+  align-items: center;
+  padding: var(--space) var(--gutter);
+}
+.editorial {
+  width: min(100%, clamp(480px, 44vw, 680px));
+  min-width: 0;
+  padding: clamp(24px, 4vh, 48px) clamp(32px, 3.6vw, 62px);
+  border: 1px solid #f2ddb065;
+  border-radius: 24px;
+  background: #0a291fee;
+  box-shadow: 0 20px 64px #03150e38, inset 0 1px #fff1;
+}
+@supports (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px)) {
+  .editorial {
+    background: linear-gradient(120deg, #123629b8, #06221999);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+}
+.masthead { display: flex; align-items: center; gap: 22px; margin-bottom: clamp(24px, 5vh, 60px) }
+.wordmark { color: inherit; font: 700 28px/1 Manrope, sans-serif; letter-spacing: -1.7px; text-decoration: none }
+.wordmark span, h1 em, .manifest-label, .project-label { color: var(--champagne) }
+.mast-rule { flex: 1; height: 1px; background: linear-gradient(90deg, #e5cc9e66, transparent) }
+.project-label, .manifest { font: 400 11px/1.5 "IBM Plex Mono", monospace }
+.project-label { letter-spacing: .09em; margin: 0 0 16px }
+h1 {
+  font: 400 min(9vh, clamp(58px, 5.65vw, 90px))/.99 "Instrument Serif", Georgia, serif;
+  letter-spacing: -.025em;
+  margin: 0;
+}
+.support { max-width: 390px; margin: var(--space) 0 0; color: #edece1; font-size: clamp(15px, 1.15vw, 17px) }
+.enter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 36px;
+  min-height: 50px;
+  margin-top: var(--space);
+  padding: 12px 21px;
+  background: var(--ivory);
+  color: var(--forest);
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 6px;
+}
+.enter:hover { background: var(--champagne); box-shadow: 0 6px 18px #03150e38 }
+:focus-visible { outline: 2px solid var(--champagne); outline-offset: 5px }
+.manifest {
+  margin-top: clamp(24px, 4.5vh, 54px);
+  padding-top: 16px;
+  border-top: 1px solid #e5cc9e50;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  letter-spacing: .03em;
+}
+.manifest-label { width: 100%; letter-spacing: .1em }
+.mark { display: inline-block; width: 6px; height: 6px; border: 1px solid var(--champagne); transform: rotate(45deg); margin: 0 0 1px 6px }
+.attribution { padding: 0 var(--gutter) 16px; font-size: 11px; color: #e0e4d8; text-shadow: 0 1px 4px #051c16 }
+@media (max-width: 650px) {
+  :root { --gutter: 4vw }
+  .editorial { margin: auto; padding: 7vw 6vw; border-radius: 18px }
+  h1 { font-size: min(12vw, 62px) }
+  .project-label, .manifest { font-size: clamp(9px, 2.5vw, 11px); letter-spacing: .035em }
+  .support { font-size: 14px }
+  .enter { width: 100% }
+  .attribution { font-size: 10px; text-align: center; text-wrap: balance }
+}
+@media (max-height: 720px) {
+  :root { --space: 14px }
+  .editorial { padding-block: 20px }
+  .masthead { margin-bottom: 20px }
+  .project-label { margin-bottom: 10px }
+  .manifest { margin-top: 20px; padding-top: 12px }
+  .attribution { padding-bottom: 10px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .editorial { animation: arrive .65s ease-out }
+  .enter, .enter svg { transition: background-color .2s, box-shadow .2s, transform .2s }
+  .enter:hover svg { transform: translate(3px, -3px) }
+  @keyframes arrive { from { opacity: 0; transform: translateY(10px) } }
+}
