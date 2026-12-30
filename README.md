@@ -55,6 +55,14 @@ seed.js creates the feeds in data/. engine.js validates fields, normalises dates
 
 Briefing includes three prewritten AI-assisted explanations, checked against baseline.js. Different evidence uses a database template. When an on-device model is already available, it can choose between two follow-up requests for that exception. Other responses are rejected. The model never supplies dates, IDs or amounts. The on-device option needs no external API. Unsupported browsers retain the source evidence.
 
+## Optional cloud backup
+
+The public demo runs locally without signing in. For a private transfer, the operator opens Cloud backup on the HTTPS deployment, enters the sync password and chooses Save to cloud. On a second browser choose Restore from cloud first. Saving replaces the one stored snapshot. Restoring replaces all local rows, credits and audit entries. Export any work you need before restoring. No automatic merging, live collaboration or revision archive. Reset demo only clears local data.
+
+Configure SUPABASE_URL, SUPABASE_SECRET_KEY (server secret starting with sb_secret_) and SWIFTSHIP_SYNC_PASSWORD (random, at least 24 characters) on Vercel Production and redeploy. Never enter the database password or Supabase secret in the dashboard. Use only the sync password there. The server reads and writes a single row in public.swiftship_workspaces using the Supabase REST API. See workspace.sql for the one-time table setup. The browser sends a base64 SQLite snapshot, limited to 3 million characters. The server checks the previous version on update. A conflict requires reviewing local changes before restoring. Only share access with a trusted operator. This shared password and per-instance throttling are for synthetic demos only.
+
+Run node cloud-test.cjs for the handler tests. Browser tests exercise save, restore, stale writes and invalid snapshots with simulated Supabase responses. Verify real connectivity on the deployed site before relying on backup. The walkthrough predates this optional feature.
+
 ## Optional Gemini triage
 
 Open Briefing & emails or an individual case. Select **Prioritise checks with Gemini**. This sends only the issue category and three flags for scans, invoice and delivery evidence to /api/diagnose. Gemini ranks two next checks from a fixed list. The server and browser reject unknown or duplicate indexes. The diagnosis, monetary values and case references remain local. This is constrained decision support, not a free-form AI report.
@@ -91,4 +99,4 @@ With Node 24 run `node import-test.cjs`, `node verify.cjs` and `node diagnosis-t
 
 ## Limits
 
-No shared database, live ERP, actual outbound email, continuous feed monitoring or payment processing. The outage exercise replays saved events. Multi-user deployment needs a server-side ledger, permissions, reconciliation against actual receipts and agreed commercial rules. Use sample records only.
+No real-time shared ledger, live ERP, actual outbound email, continuous feed monitoring or payment processing. The outage exercise replays saved events. Multi-user deployment needs a server-side ledger, permissions, reconciliation against actual receipts and agreed commercial rules. Use sample records only.

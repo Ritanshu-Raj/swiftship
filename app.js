@@ -15,15 +15,18 @@ let view = "Overview",
   SQL;
 let persisted = null,
   blocked = false;
+function snapshotText() {
+  const data = db.export();
+  let str = "";
+  for (let i = 0; i < data.length; i += 8192)
+    str += String.fromCharCode(...data.subarray(i, i + 8192));
+  return btoa(str);
+}
 function save(reset = false) {
   try {
-    const data = db.export();
-    let str = "";
-    for (let i = 0; i < data.length; i += 8192)
-      str += String.fromCharCode(...data.subarray(i, i + 8192));
     if (blocked && !reset) throw new Error();
     if (localStorage.getItem(key) !== persisted) throw new Error();
-    const next = btoa(str);
+    const next = snapshotText();
     localStorage.setItem(key, next);
     persisted = next;
     blocked = false;
@@ -59,7 +62,10 @@ function resetDemo() {
   )
     return;
   fresh();
-  if (save(true)) clearFilters();
+  if (save(true)) {
+    localStorage.removeItem(key + "-cloud");
+    clearFilters();
+  }
 }
 function clearFilters() {
   filters = { carrier: "", tier: "", kind: "" };

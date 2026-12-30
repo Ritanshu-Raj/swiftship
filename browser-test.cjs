@@ -15,7 +15,7 @@ async function run() {
     });
     p.setDefaultTimeout(9000);
     const click = (t) => p.getByText(t, { exact: false }).first().click();
-    await p.goto(require("url").pathToFileURL(__dirname + "/workspace.html").href);
+    await p.goto(require("url").pathToFileURL(__dirname + "/index.html").href);
     await p.waitForSelector("tbody tr");
     assert.equal(await p.locator("tbody tr").count(), 48);
     assert.equal(await p.locator(".hero b").innerText(), "$13,058.30");
@@ -176,7 +176,59 @@ async function run() {
           return route.abort();
         return route.fulfill({ path: require("path").join(__dirname, path) });
       });
+      const actualFetch = global.fetch;
+      const cloud = require("./cloud-test.cjs");
+      const simulatedFetch = global.fetch;
+      global.fetch = actualFetch;
+      await web.route("**/api/workspace", async (route) => {
+        global.fetch = simulatedFetch;
+        try {
+          await route.fulfill(await cloud.call(route.request().postDataJSON()));
+        } finally {
+          global.fetch = actualFetch;
+        }
+      });
       await web.goto("https://swiftship.test/index.html");
+      web.on("dialog", (d) => d.accept());
+      await web.waitForSelector("tbody tr");
+      const sync = async (button, expected, password = cloud.pass) => {
+        await web.getByRole("button",{name:"Cloud backup",exact:true}).click();
+        await web.fill("#syncPassword", password);
+        await web.click(button);
+        await web
+          .locator("#cloudResult")
+          .filter({ hasText: expected })
+          .waitFor({ timeout: 5000 });
+        await web.keyboard.press("Escape");
+      };
+      await sync("#pushCloud", "Check the sync password", "wrong");
+      await sync("#pushCloud", "Saved cloud version 1");
+      await web.getByText("Simulate dirty feed").click();
+      assert.equal(
+        await web.evaluate(() => single("select count(*) n from orders").n),
+        73,
+      );
+      await sync("#pullCloud", "Restored cloud version 1");
+      await web.reload();
+      await web.waitForSelector("tbody tr");
+      assert.equal(
+        await web.evaluate(() => single("select count(*) n from orders").n),
+        72,
+      );
+      await sync("#pushCloud", "Saved cloud version 2");
+      await web.evaluate(() =>
+        localStorage.setItem("swiftship-nov-v4-cloud", "1"),
+      );
+      await sync("#pushCloud", "Cloud version changed");
+      await web.route("**/api/workspace", (route) =>
+        route.fulfill({ json: { snapshot: "broken", version: 3 } }),
+      );
+      await sync("#pullCloud", "Restore failed");
+      assert.equal(
+        await web.evaluate(() => single("select count(*) n from orders").n),
+        72,
+      );
+
       await web.getByText("Briefing & emails").first().click();
       const ai = web.getByText("Prioritise checks with Gemini").first();
       await ai.click();
