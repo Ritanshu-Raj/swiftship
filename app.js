@@ -892,6 +892,53 @@ function draftFor(kind) {
     ? email(c)
     : "No open " + kind.toLowerCase() + " requiring a message.";
 }
+function previewTest(kind) {
+  const draft = draftFor(kind);
+  if (!draft.startsWith("Subject: ")) return;
+  $("#detail").innerHTML = `<h2>Review test email</h2>
+  <p>Only the configured Resend test inbox receives this copy. Use synthetic data only. The subject will include [SwiftShip test].</p>
+  <pre>${esc(draft)}</pre>
+  <form id="testMail"><label>Sync password <input type="password" required autocomplete="off" id="mailPassword"></label>
+  <button class="primary" type="submit">Send test copy</button></form>
+  <p role="status" id="mailStatus"></p>`;
+  const form = $("#testMail"), status = $("#mailStatus"), input = $("#mailPassword");
+  modal.addEventListener("close", () => { input.value = ""; }, {once:true});
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const button = form.querySelector("button");
+    if (button.disabled) return;
+    if (location.protocol !== "https:") {status.textContent="Open the deployed HTTPS site to send.";return;}
+    if (draft !== draftFor(kind)) {status.textContent="The case changed. Reopen Briefing & emails.";return;}
+    if (!confirm("Send this synthetic copy to the configured test inbox?")) return;
+    const password = input.value;
+    input.value = "";
+    button.disabled = true;
+    status.textContent = "Requesting a test copy…";
+    const ref = "Test email · " + draft.split("\n")[0].slice(9);
+    audit(ref, "Test requested", kind);
+    if (!save()) {modal.close();return;}
+    const current = db;
+    let outcome = "Acceptance unknown. Check Resend before retrying.", accepted = false;
+    try {
+      const response = await fetch("/api/test-email", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({password,draft}), signal:AbortSignal.timeout(12000)
+      });
+      const data = await response.json();
+      if (response.ok && data.id) {
+        accepted = true;
+        outcome = "Accepted by Resend · " + data.id + ". Check your test inbox for delivery.";
+      } else if (data.error) outcome = data.error;
+    } catch { /* A timeout does not establish delivery or rejection. */ }
+    if (current !== db) {notice.textContent = outcome + " Workspace changed. Result not logged.";return;}
+    audit(ref, accepted ? "Test accepted" : "Test unconfirmed", outcome);
+    if (!save()) {modal.close();notice.textContent = outcome+" Result could not be saved locally.";return;}
+    if (!modal.open || !status.isConnected) notice.textContent = outcome;
+    else status.textContent = outcome;
+    button.disabled = accepted;
+  };
+  modal.showModal();
+}
 function briefing() {
   const top = rows("select * from cases order by risk desc,ref limit 3");
   page.innerHTML =
@@ -909,7 +956,11 @@ function briefing() {
     '</div><h2>Ready to send</h2><div class="grid">' +
     ["Billing overcharge", "SLA breach"]
       .map(
-        (kind) => "<article><pre>" + esc(draftFor(kind)) + "</pre></article>",
+        (kind) => {
+          const draft = draftFor(kind);
+          return "<article><pre>" + esc(draft) + "</pre>" +
+            (draft.startsWith("Subject: ") ? `<button onclick="previewTest('${kind}')">Preview test email</button>` : "") + "</article>";
+        },
       )
       .join("") +
     "</div>";

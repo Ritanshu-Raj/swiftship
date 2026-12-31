@@ -4,6 +4,12 @@
 
 **[Watch the 2:12 captioned walkthrough](walkthrough.webm)**. Recorded locally with synthetic data. Download the WebM if the preview is unavailable.
 
+## Test an email
+
+In Briefing & emails, select Preview test email below either draft. Check the message, use the operator sync password and confirm Send test copy. Only the owner’s fixed test inbox is allowed. The local Audit log records requests and acceptance separately. Acceptance does not prove delivery. Check Resend and the inbox. Identical messages reuse an idempotency key, so retries may return the same message ID.
+
+On Vercel configure RESEND_API_KEY, RESEND_TEST_EMAIL (the email attached to your Resend account) and SWIFTSHIP_SYNC_PASSWORD (at least 24 characters) as Production variables. Redeploy with api/test-email.js. The test sender is onboarding@resend.dev. Only use synthetic records. No configuration is required to read the drafts.
+
 ## Match a credit ledger
 
 In a clean demo, use Quick tour → Compare duplicate and approve the COPY-68 dispute. Open Recovery → Import credit ledger. Download [the synthetic credit file](example-credits.csv), choose it, preview and confirm. The $100 credit leaves $440 on COPY-68 and $4,151 outstanding overall. Gross exposure stays at $13,058.30. Refresh and check Recovery and Audit log.
@@ -127,4 +133,4 @@ See [release checks](FRONTEND_REVIEW.md) for coverage and separate live checks.
 
 ## Limits
 
-No real-time shared ledger, live ERP, actual outbound email, continuous feed monitoring or payment processing. The outage exercise replays saved events. Multi-user deployment needs a server-side ledger, permissions, reconciliation against actual receipts and agreed commercial rules. Use sample records only.
+No real-time shared ledger, live ERP, direct customer or carrier email, continuous feed monitoring or payment processing. The outage exercise replays saved events. Multi-user deployment needs a server-side ledger, permissions, reconciliation against actual receipts and agreed commercial rules. Use sample records only.
