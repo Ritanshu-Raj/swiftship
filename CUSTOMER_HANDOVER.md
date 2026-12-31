@@ -1,48 +1,130 @@
-# SwiftShip Logistics | November operations handover
+# SwiftShip Logistics | Operations Handover
 
-For the VP of Operations · November 2026 sample data · USD
+**Prepared for:** VP of Operations  
+**Review period:** November 2026  
+**Reporting currency:** USD  
+**Data source:** Synthetic shipment, tracking and billing records
 
-## Decisions for day one
+---
 
-**Dispatch should call the carriers for six overdue orders.** Start with SS-1066. The hub reported a missing address confirmation. Verify the address with the customer and ask for a new delivery time. Customer Care should give each affected customer a time for the next update.
+## 1. Two decisions for tomorrow morning
 
-**Finance should check four second invoices worth $1,650 before payment.** For example, Cobalt billed $540 on both INV-68 and COPY-68 for SS-1068. Check whether a second service was authorised before requesting a credit. Keep the unmatched $456 invoice on hold until the order is identified.
+**Dispatch should trace six overdue shipments.**
 
-## November exposure
+Start with SS-1066. The hub reported that it needed address confirmation on 19 November. Ask Customer Care to verify the address, obtain a revised delivery estimate from the carrier and agree on a time to update the customer.
 
-The sample has **$13,058.30 at risk across 48 flags**. One order can have several distinct costs. No recovery is confirmed in the starting data.
+**Finance should hold four second invoices worth $1,650 for review.**
 
-| Finding | Flags | Amount | What it means |
-|---|---:|---:|---|
-| Late or overdue | 19 | $8,201.30 | Estimated service credits on 13 late deliveries and six open orders |
-| Billing | 20 | $4,251.00 | $1,650 second bills, $1,431 above rate and $1,170 on cancelled orders |
-| Unmatched or conflicting records | 3 | $456.00 | One invoice at face value. Two scans carry no dollar estimate. |
-| Tracking silent over 48 hours | 6 | $150.00 | Separate allowance for staff time spent tracing shipments |
+Cobalt billed $540 twice for SS-1068, under INV-68 and COPY-68. Ask what additional service the second invoice covers. If none was authorised, dispute COPY-68. Keep the separate $456 unmatched invoice on hold until its order is identified.
 
-Beacon has the largest exposure at $4,697.95. Review its missed departures and open deliveries first. Compare rates as well as dollars before judging carrier performance.
+## 2. November financial exposure
 
-**Planning assumptions.** The sample uses service credits of 10% for Enterprise and 5% for Standard, plus $25 per stalled shipment. At November volumes, preventing 20% of late-delivery costs could avoid **$1,640.26 per month**. Collecting 75% of disputed charges could return **$3,188.25 once**. Validate these assumptions against contracts and finance records. Refund requests may cover the same service credits and are excluded from the total.
+The review matched 72 orders, 266 tracking events and 77 invoices. At 00:00 UTC on 1 December, 19 of 69 active orders had missed their delivery deadline (27.5%). Thirteen arrived late and six still had no confirmed delivery.
 
-## Next 30 days
+| Finding | Exceptions | Financial Exposure |
+|---|---:|---:|
+| Late or overdue deliveries | 19 | $8,201.30 |
+| Billing discrepancies | 20 | $4,251.00 |
+| Unmatched or conflicting records | 3 | $456.00 |
+| Tracking silent for over 48 hours | 6 | $150.00 |
+| **Total** | **48** | **$13,058.30** |
 
-- **Week 1.** Assign each exception an owner. Review open orders each morning and match receipts to Finance records every Friday. The demo supports investigation and replay. Each browser keeps separate data, so use the team's shared register for actual decisions.
-- **Week 2.** Ask IT for read-only order, invoice and tracking access. Finance confirms contract rates, currency conversion, cancellation terms and exceptions to the one-invoice rule.
-- **Week 3.** Pilot Beacon alongside the current process. Compare shipment counts and dollar totals daily. Require shared storage, backups and named access before multiple teams enter decisions.
-- **Week 4.** Review mismatches, credits and delivery performance. Expand after two matching daily reconciliations and a successful outage drill.
+A shipment can incur both a service credit and a separate tracing cost. The sample calculations allow 10% of order value for Enterprise breaches, 5% for Standard and $25 per stalled shipment. Refund requests are excluded to avoid counting the same credit twice.
 
-## Proposed operating procedures
+## 3. Where to intervene
 
-**Carrier feed outage.** If an expected update is 30 minutes late, Dispatch records the last reliable scan, lists affected orders and calls the carrier. Flag at-risk promises to Customer Care. Escalate to IT and the carrier lead after one hour. On restoration, replay from the last verified scan, reconcile IDs and counts, check for duplicate charges and log the outcome.
+### Delivery performance
 
-**Quarantine backlog.** At five waiting records or one older than two hours, Data Operations groups failures by source. Verify corrections with the source owner. Replay one record and check its financial impact and audit entry. Stop and contact IT if it fails again. Otherwise replay the rest and reconcile received, accepted, repeated and rejected counts.
+SS-1070 missed the final depot departure and arrived a day late. Its $507 invoice matched the contract. The $900 exposure came from the missed delivery promise. Dispatch should flag shipments at risk before the final departure.
 
-## Day 30 review
+SS-1060 illustrates why Finance needs a separate check. A vehicle breakdown delayed delivery, creating $800 in service credit exposure. The carrier invoiced $322 against a contracted rate of $231. The $91 difference is already included in the billing total.
 
-| Owner | Proposed target | Evidence |
+### Billing discrepancies
+
+The $4,251 in billing exposure consists of:
+
+- **$1,650** in second invoices.
+- **$1,431** in charges above contracted rates.
+- **$1,170** in charges against cancelled shipments.
+
+Finance should verify these charges against the original service agreements before approving payment or requesting credits.
+
+## 4. Savings and recovery opportunity
+
+| Opportunity | Planning assumption | Potential benefit |
+|---|---|---:|
+| Reduce late-delivery costs | Prevent 20% of current SLA exposure | $1,640.26 per month |
+| Recover disputed charges | Collect 75% of flagged billing exposure | $3,188.25 once |
+
+Both figures are planning scenarios based on November volumes. The starting ledger contains **$0 in confirmed recoveries**.
+
+Finance should recognise recovery only after matching a credit receipt to the relevant invoice.
+
+The original $18,000 monthly estimate includes spreadsheet work. Measure staff time on comparable batches before assigning a dollar value to that work.
+
+## 5. The first 30 days
+
+Begin with Beacon, which has the largest exposure at $4,697.95. Compare its breach rate and shipment volume with other carriers before drawing conclusions about overall reliability.
+
+| Timeline | Owner | Recommended action |
 |---|---|---|
-| Operations | Reduce the breach rate from 19 of 69 (27.5%) to 22% or less | Weekly comparison of promises and delivery scans |
-| Dispatch | Reduce stalled orders from six to two or fewer | Daily tracking report |
-| Finance | Verify $3,188.25 in credits and review every duplicate before payment | Unique receipts matched to the ledger |
-| Data Operations | No rejected record older than one business day | Daily queue and replay history |
+| Day 1 | Dispatch and Finance | Trace the six open deliveries and review disputed invoices before payment. |
+| Week 1 | Operations | Assign an owner to every open case. Review overdue orders each morning and record the next customer update. |
+| Week 2 | IT and Finance | Obtain read-only access to order, tracking and billing systems. Confirm rates, currency rules, cancellation terms and service credits. |
+| Week 3 | Operations and IT | Run Beacon alongside the current process. Compare daily counts and financial totals, investigate differences and measure staff time. |
+| Week 4 | Operations Lead | Review verified credits, unresolved cases and delivery performance. Expand after totals agree and the team completes an outage drill. |
 
-[Dashboard](https://swiftship-lac.vercel.app/) · [Reconciliation details](RECONCILIATION.md)
+### What the team can use today
+
+The current workspace supports file imports, shipment investigation, correction and replay, dispute management, credit matching and audit history.
+
+Password-protected cloud backup allows authorised operators to save and restore a workspace across browsers. Synchronisation is manual. Test emails are restricted to the configured inbox.
+
+Live system connections, individual user permissions and shared operational records are required before wider deployment.
+
+## 6. Operational runbooks
+
+### When a carrier feed stops
+
+1. After 30 minutes without an expected update, record the last reliable scan and identify affected shipments, including orders with no tracking records.
+2. Contact carrier dispatch to confirm shipment locations and revised delivery estimates.
+3. Alert Customer Care to delivery commitments at risk.
+4. Escalate to IT and the carrier lead if the interruption exceeds one hour.
+5. When the feed returns, replay missing records from the last reliable scan.
+6. Compare event IDs, record counts and financial exposure before and after replay.
+7. Investigate unexplained differences and record the outcome in the audit log.
+
+### When quarantined records accumulate
+
+Start a review when five records are waiting or the oldest unresolved record exceeds two hours.
+
+1. Group rejected records by source and failure reason.
+2. Verify corrections with the original source owner.
+3. Correct and replay one record before processing the remaining queue.
+4. Confirm successful ingestion, financial recalculation and the corresponding audit entry.
+5. Escalate repeated failures to IT.
+6. Reconcile received, accepted, duplicate and rejected record counts before closing the backlog.
+
+These thresholds are proposed operating procedures and should be reviewed after the initial pilot.
+
+## 7. Day 30 scorecard
+
+| Performance measure | November baseline | Proposed target |
+|---|---:|---:|
+| SLA breach rate | 27.5% | 22% or lower |
+| Stalled shipments | 6 | 2 or fewer |
+| Verified billing credits | $0.00 | $3,188.25 |
+| Suspected duplicate invoices reviewed before payment | Unmeasured | 100% |
+| Quarantined records older than one business day | Unmeasured | Zero |
+
+Operations should review delivery performance every week. Finance should reconcile recorded credits against supporting documents each Friday.
+
+At the end of 30 days, the decision to expand should depend on three outcomes: fewer missed delivery commitments, fewer incorrect payments and credits that Finance can verify.
+
+---
+
+## Supporting Resources
+
+- [Operations Dashboard](https://swiftship-lac.vercel.app/workspace)
+- [Financial Reconciliation Report](RECONCILIATION.md)
+- [Project Repository](https://github.com/Ritanshu-Raj/swiftship)
