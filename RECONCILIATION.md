@@ -38,32 +38,29 @@ Snapshot at 00:00 UTC on 1 December. Gross exposure $13,058.30.
 
 ## Three largest exceptions
 
-SS-1070 • Delivered late  
-The carrier recorded delivery after the promised day.  
-Carrier report at 23 Nov 2026, 11:56:00 UTC: The shipment missed the final depot departure.  
-Promise 23 Nov 2026, 23:59:59 UTC • Contract $507.00  
-Delivered 24 Nov 2026, 18:14:00 UTC  
-Latest Delivered 24 Nov 2026, 18:14:00 UTC  
-INV-2623-83590 • 25 Nov 2026, 09:00:00 UTC • Invoiced $507.00  
-Exposure $900.00
+### SS-1070 • Delivered late
 
-SS-1066 • Still open past deadline  
-The promise expired without a delivery scan. The delay cause needs carrier confirmation.  
-Carrier report at 19 Nov 2026, 11:54:00 UTC: Freight held at the hub for a missing address confirmation.  
-Promise 19 Nov 2026, 23:59:59 UTC • Contract $270.00  
-No delivery recorded as of 1 Dec 2026, 00:00:00 UTC  
-Latest InTransit 19 Nov 2026, 11:54:00 UTC  
-INV-2619-83442 • 21 Nov 2026, 09:00:00 UTC • Invoiced $473.00  
-Exposure $860.00
+**Root cause:** The shipment missed the final depot departure.
 
-SS-1060 • Delivered late  
-The carrier recorded delivery after the promised day.  
-Carrier report at 13 Nov 2026, 11:58:00 UTC: Truck breakdown. Replacement vehicle booked for the next day.  
-Promise 13 Nov 2026, 23:59:59 UTC • Contract $231.00  
-Delivered 14 Nov 2026, 18:38:00 UTC  
-Latest Delivered 14 Nov 2026, 18:38:00 UTC  
-INV-2613-83220 • 15 Nov 2026, 09:00:00 UTC • Invoiced $322.00  
-Exposure $800.00
+Due 23 Nov 2026 • Delivered 24 Nov 2026 • SLA exposure $900.00
+
+INV-2623-83590 • Contract $507.00 • Invoiced $507.00 • Rate matches
+
+### SS-1066 • Still open past deadline
+
+**Root cause:** Freight held at the hub for a missing address confirmation.
+
+Due 19 Nov 2026 • No delivery scan by 1 Dec 2026 • SLA exposure $860.00
+
+INV-2619-83442 • Contract $270.00 • Invoiced $473.00 • **Overcharge $203.00** (separate billing exception)
+
+### SS-1060 • Delivered late
+
+**Root cause:** Truck breakdown. Replacement vehicle booked for the next day.
+
+Due 13 Nov 2026 • Delivered 14 Nov 2026 • SLA exposure $800.00
+
+INV-2613-83220 • Contract $231.00 • Invoiced $322.00 • **Overcharge $91.00** (separate billing exception)
 
 ## Carrier notice and customer update
 

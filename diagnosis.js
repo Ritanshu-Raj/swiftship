@@ -6,7 +6,7 @@ const summaries = {
   ],
   "SS-1066": [
     "Freight held at the hub for a missing address confirmation.",
-    "The hub needs address confirmation. Ask the customer to confirm the address, then request a delivery time. Finance should review the separate rate discrepancy.",
+    "The hub needs address confirmation. Ask the customer to confirm the address, then request a delivery time. Finance should challenge the $203 overcharge ($473 invoiced against a $270 contract) separately from the $860 delivery exposure.",
   ],
   "SS-1060": [
     "Truck breakdown. Replacement vehicle booked for the next day.",

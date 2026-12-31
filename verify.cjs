@@ -132,7 +132,21 @@ function verify() {
           usd(r.amount),
       ),
     "## Three largest exceptions",
-    ...top.map((c) => humanText(evidence(c).note).replaceAll("\n", "  \n")),
+    ...top.map((c) => {
+      const { order, bill, delivered, scans } = evidence(c);
+      const incident = scans.map((s) => JSON.parse(s.raw).incident).find(Boolean);
+      const extra = bill.amount - order.rate;
+      const date = (time) => readable(time).split(",")[0];
+      return [
+        "### " + c.oid + " • " + c.reason,
+        "**Root cause:** " + incident,
+        "Due " + date(order.due) + " • " +
+          (delivered ? "Delivered " + date(delivered.time) : "No delivery scan by 1 Dec 2026") +
+          " • SLA exposure " + usd(c.risk),
+        bill.id + " • Contract " + usd(order.rate) + " • Invoiced " + usd(bill.amount) +
+          (extra > 0 ? " • **Overcharge " + usd(extra) + "** (separate billing exception)" : " • Rate matches"),
+      ].join("\n\n");
+    }),
     "## Carrier notice and customer update",
     ...["Billing overcharge", "SLA breach"].map((k) =>
       email(
