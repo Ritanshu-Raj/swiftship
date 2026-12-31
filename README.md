@@ -1,20 +1,32 @@
-# SwiftShip | November shipment review
+# SwiftShip | Shipment reconciliation
 
-[Dashboard](https://swiftship-lac.vercel.app/) · [Repository](https://github.com/Ritanshu-Raj/swiftship) · [Customer handover](CUSTOMER_HANDOVER.md) · [Evidence and emails](RECONCILIATION.md)
+SwiftShip compares orders, carrier tracking and invoices to find late deliveries and unexpected charges. Open any flagged shipment to see what happened, how much is at risk and what to check next.
 
-**[Watch the 2:12 captioned walkthrough](walkthrough.webm)**. Recorded locally with synthetic data. Download the WebM if the preview is unavailable.
+**[Open the live dashboard](https://swiftship-lac.vercel.app/workspace)** · [Watch the 2:12 walkthrough](walkthrough.webm) · [Customer handover](CUSTOMER_HANDOVER.md) · [Financial report and email drafts](RECONCILIATION.md)
 
-## Test an email
+**No login, installation or API key needed to explore.** The dashboard opens with synthetic November 2026 data. Only cloud backup and sending a test email require an operator password.
 
-In Briefing & emails, select Preview test email below either draft. Check the message, use the operator sync password and confirm Send test copy. Only the owner’s fixed test inbox is allowed. The local Audit log records requests and acceptance separately. Acceptance does not prove delivery. Check Resend and the inbox. Identical messages reuse an idempotency key, so retries may return the same message ID.
+## Explore in 60 seconds
 
-On Vercel configure RESEND_API_KEY, RESEND_TEST_EMAIL (the email attached to your Resend account) and SWIFTSHIP_SYNC_PASSWORD (at least 24 characters) as Production variables. Redeploy with api/test-email.js. The test sender is onboarding@resend.dev. Only use synthetic records. No configuration is required to read the drafts.
+1. Open the dashboard and click **Quick tour** at the top.
+2. Choose **Trace a late delivery · SS-1070**. The carrier charged the agreed $507. The $900 at risk comes from missing the delivery deadline.
+3. Close the case. Open **Quick tour → Compare duplicate invoices · COPY-68**. Compare the two $540 bills for the same shipment.
+4. Open **Briefing & emails** to read the findings and see how the team would raise a dispute or update a customer.
 
-## Match a credit ledger
+![SwiftShip dashboard showing November shipment risks and financial exposure](dashboard.png)
 
-In a clean demo, use Quick tour → Compare duplicate and approve the COPY-68 dispute. Open Recovery → Import credit ledger. Download [the synthetic credit file](example-credits.csv), choose it, preview and confirm. The $100 credit leaves $440 on COPY-68 and $4,151 outstanding overall. Gross exposure stays at $13,058.30. Refresh and check Recovery and Audit log.
+The starting batch has **48 flags and $13,058.30 in gross exposure**. This is the amount under review. The starting ledger has no recorded recoveries.
 
-CSV and JSON arrays use id (unique credit reference), invoice (exact invoice ID) and amount (positive USD). Only approved disputes with enough outstanding balance accept credits. An identical receipt is skipped. Conflicts and unmatched entries require review in Quarantine. After approval, replay a held credit there. This records supplied ledger entries locally without contacting a bank. The video predates this optional workflow.
+The captioned video shows an earlier version. If GitHub does not play it, download the WebM file.
+
+## Try these cases
+
+1. Open Quick tour and select SS-1070. The $507 bill matches the contract. The $900 exposure comes from late delivery on a $9,000 Enterprise order.
+2. Compare INV-68 with COPY-68. Approve a dispute, reopen the case and enter a sample reference for a $100 receipt. Recovery shows $440 left on that $540 charge. The historical gross exposure stays unchanged.
+3. Simulate dirty feed. In Quarantine, edit the newest malformed bill. Try replaying unchanged, then enter 220 USD for this exercise. Check Audit log and refresh. The corrected bill is a second charge, so outstanding billing rises by $220.
+4. In Quarantine → Batch checks, use Re-run November sample. On an untouched database expect 0 added, 418 skipped and 3 rejected. The three held records keep their first-seen times.
+5. Each dirty feed sends seven records including a scan and bill for WAIT-n. Five load, one repeats and one is rejected. Filter Overview by Orphan or conflict, then use Quarantine → Receive delayed ERP orders. The matching WAIT records clear automatically. The original SS-9000 remains unmatched. The video shows the older five-record simulation.
+6. In Action desk, run a carrier drill and restore the saved scans. Reset demo when done. Reset only clears this browser's demo.
 
 ## Import a sample batch
 
@@ -26,16 +38,11 @@ Files must be UTF-8 CSV with a header or a JSON array of flat records. Use the s
 
 The $18,000 figure in the scenario is an estimate that includes spreadsheet work. The dashboard shows exposure under the sample rules. No time study or actual labour rate was supplied. On Action desk, enter comparable staff minutes for one batch and an optional hourly rate. The estimate is temporary and never changes the ledger.
 
-## Try these cases
+## Match a credit ledger
 
-1. Open Quick tour and select SS-1070. The $507 bill matches the contract. The $900 exposure comes from late delivery on a $9,000 Enterprise order.
-2. Compare INV-68 with COPY-68. Approve a dispute, reopen the case and enter a sample reference for a $100 receipt. Recovery shows $440 left on that $540 charge. The historical gross exposure stays unchanged.
-3. Simulate dirty feed. In Quarantine, edit the newest malformed bill. Try replaying unchanged, then enter 220 USD for this exercise. Check Audit log and refresh. The corrected bill is a second charge, so outstanding billing rises by $220.
-4. In Quarantine → Batch checks, use Re-run November sample. On an untouched database expect 0 added, 418 skipped and 3 rejected. The three held records keep their first-seen times.
-5. Each dirty feed sends seven records including a scan and bill for WAIT-n. Five load, one repeats and one is rejected. Filter Overview by Orphan or conflict, then use Quarantine → Receive delayed ERP orders. The matching WAIT records clear automatically. The original SS-9000 remains unmatched. The video shows the older five-record simulation.
-6. In Action desk, run a carrier drill and restore the saved scans. Reset demo when done. Reset only clears this browser's demo.
+In a clean demo, use Quick tour → Compare duplicate and approve the COPY-68 dispute. Open Recovery → Import credit ledger. Download [the synthetic credit file](example-credits.csv), choose it, preview and confirm. The $100 credit leaves $440 on COPY-68 and $4,151 outstanding overall. Gross exposure stays at $13,058.30. Refresh and check Recovery and Audit log.
 
-![November overview](dashboard.png)
+CSV and JSON arrays use id (unique credit reference), invoice (exact invoice ID) and amount (positive USD). Only approved disputes with enough outstanding balance accept credits. An identical receipt is skipped. Conflicts and unmatched entries require review in Quarantine. After approval, replay a held credit there. This records supplied ledger entries locally without contacting a bank. The video predates this optional workflow.
 
 ## Interpreting the numbers
 
@@ -74,6 +81,12 @@ To reproduce, start fresh and approve INV-1 on SS-1001. Record a $4 credit with 
 ```
 
 INV-1 becomes a $209 second bill. The $4 receipt remains, $205 is outstanding and Record credit stays hidden until reapproval.
+
+## Test an email
+
+In Briefing & emails, select Preview test email below either draft. Check the message, use the operator sync password and confirm Send test copy. Only the owner’s fixed test inbox is allowed. The local Audit log records requests and acceptance separately. Acceptance does not prove delivery. Check Resend and the inbox. Identical messages reuse an idempotency key, so retries may return the same message ID.
+
+On Vercel configure RESEND_API_KEY, RESEND_TEST_EMAIL (the email attached to your Resend account) and SWIFTSHIP_SYNC_PASSWORD (at least 24 characters) as Production variables. Redeploy with api/test-email.js. The test sender is onboarding@resend.dev. Only use synthetic records. No configuration is required to read the drafts.
 
 ## Optional cloud backup
 
@@ -134,3 +147,4 @@ See [release checks](FRONTEND_REVIEW.md) for coverage and separate live checks.
 ## Limits
 
 No real-time shared ledger, live ERP, direct customer or carrier email, continuous feed monitoring or payment processing. The outage exercise replays saved events. Multi-user deployment needs a server-side ledger, permissions, reconciliation against actual receipts and agreed commercial rules. Use sample records only.
+
